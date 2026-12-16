@@ -7,7 +7,7 @@
  * Author URI: https://adventist.io/themes
  * Version: 3.6.0
  * Requires at least: 6.3
- * Requires PHP: 7.4
+ * Requires PHP: 8.4
  * Text Domain: alps-gutenberg-blocks
  * Update URI: https://github.com/kiritoshiro/adventistai-alps-gutenberg-blocks
  */
