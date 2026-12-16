@@ -39,7 +39,7 @@ the editor can no longer edit it as those blocks. See `CHANGELOG.md`.
 
 ## Development
 
-Requires Node.js 22 or newer and PHP 7.4 or newer.
+Requires Node.js 22 or newer and PHP 8.4 or newer.
 
 ```
 npm ci
