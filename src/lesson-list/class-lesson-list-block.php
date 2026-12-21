@@ -50,14 +50,25 @@ class LessonListBlock
             'ignore_sticky_posts' => true,
             'no_found_rows' => true,
         ];
-        $category = $attributes['category'] ?? '';
-        $category = is_scalar($category) ? trim(sanitize_text_field((string) $category)) : '';
+        $category = self::category($attributes);
         if (ctype_digit($category)) {
             $args['cat'] = (int) $category;
         } elseif ('' !== $category) {
             $args['category_name'] = $category;
         }
         return $args;
+    }
+
+    /**
+     * The category as the query uses it: an ID above 0 or a slug, after
+     * sanitizing. '' when there is none, since a query without one would
+     * list unrelated site posts.
+     */
+    public static function category($attributes)
+    {
+        $category = $attributes['category'] ?? '';
+        $category = is_scalar($category) ? trim(sanitize_text_field((string) $category)) : '';
+        return ctype_digit($category) && 0 === (int) $category ? '' : $category;
     }
 
     /** "#3 Title" → [3, "Title"]; anything else is the introduction: [0, title]. */
@@ -323,8 +334,7 @@ class LessonListBlock
         $layout = in_array($attributes['layout'] ?? '', ['hero', 'media', 'side'], true) ? $attributes['layout'] : 'hero';
         $placeholder = in_array($attributes['placeholder'] ?? '', ['cover', 'color', 'none'], true) ? $attributes['placeholder'] : 'cover';
         $cover = 'media' === $layout && 'cover' === $placeholder ? self::coverUrl() : '';
-        $category = $attributes['category'] ?? '';
-        if (! is_scalar($category) || '' === trim((string) $category)) {
+        if ('' === self::category($attributes)) {
             // Without a category the query would list unrelated site posts: tell editors, show visitors nothing.
             $editor = (defined('REST_REQUEST') && REST_REQUEST) || is_admin() || is_preview();
             return $editor && current_user_can('edit_posts')

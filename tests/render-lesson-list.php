@@ -123,7 +123,8 @@ check('unknown placeholder means cover', strpos($block->render(['layout' => 'med
 check('cover only in the media layout', strpos($block->render(['layout' => 'side', 'showVideos' => false]), 'alps-ll__tile') === false);
 unset($GLOBALS['pageId'], $GLOBALS['pageThumb']);
 // Without a category: nothing for visitors, a reminder for editors in the editor.
-check('no category: visitors get nothing', $raw->render([]) === '' && $raw->render(['category' => '  ']) === '' && $raw->render(['category' => ['x']]) === '');
+check('no category: visitors get nothing', $raw->render([]) === '' && $raw->render(['category' => '  ']) === '' && $raw->render(['category' => ['x']]) === '' && $raw->render(['category' => '<>']) === '' && $raw->render(['category' => '0']) === '' && $raw->render(['category' => '000']) === '');
+check('category: ID above 0 or a slug', LessonListBlock::category(['category' => ' 92 ']) === '92' && LessonListBlock::category(['category' => '<b>ketvirtis</b>']) === 'ketvirtis' && LessonListBlock::category(['category' => 5]) === '5');
 $GLOBALS['admin'] = true;
 check('no category: no reminder for users who cannot edit', $raw->render([]) === '');
 $GLOBALS['canEdit'] = true;
