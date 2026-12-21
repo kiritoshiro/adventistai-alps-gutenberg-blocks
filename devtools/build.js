@@ -48,6 +48,10 @@ const packageFiles = [
   'src/vienas-balsas/block.json',
   'src/vienas-balsas/class-vienas-balsas-block.php',
   'dist/vienas-balsas.css',
+  'src/lesson-list/block.json',
+  'src/lesson-list/class-lesson-list-block.php',
+  'dist/lesson-list.css',
+  'dist/lesson-list.js',
 ];
 const editorStyles = ['src/latest-posts/editor.scss', 'src/youtube-channel/editor.scss'];
 
@@ -73,6 +77,7 @@ async function buildAssets() {
   });
   fs.writeFileSync(path.join(root, 'dist/book-showcase.css'), sass.compile(path.join(root, 'src/book-showcase/style.scss'), { style: 'compressed' }).css);
   fs.writeFileSync(path.join(root, 'dist/vienas-balsas.css'), sass.compile(path.join(root, 'src/vienas-balsas/style.scss'), { style: 'compressed' }).css);
+  fs.writeFileSync(path.join(root, 'dist/lesson-list.css'), sass.compile(path.join(root, 'src/lesson-list/style.scss'), { style: 'compressed' }).css);
   fs.writeFileSync(path.join(root, 'dist/external-posts.css'), sass.compile(path.join(root, 'src/external-posts/style.scss'), { style: 'compressed' }).css);
   const css = editorStyles.map(file => sass.compile(path.join(root, file), { style: 'compressed' }).css);
   fs.writeFileSync(path.join(root, 'dist/blocks.editor.build.css'), css.join('\n'));
@@ -88,6 +93,12 @@ async function buildAssets() {
     path.join(root, 'dist/youtube-channel.css'),
     sass.compile(path.join(root, 'src/youtube-channel/style.scss'), { style: 'compressed' }).css
   );
+
+  // Lesson list: in-place hero video, loaded only with a hero video.
+  await esbuild.build({
+    absWorkingDir: root, entryPoints: ['src/lesson-list/view.js'], bundle: true,
+    outfile: 'dist/lesson-list.js', format: 'iife', minify: true, target: ['es2020'],
+  });
 
   // Front end of the Podcast Season block, loaded only where it renders.
   await esbuild.build({

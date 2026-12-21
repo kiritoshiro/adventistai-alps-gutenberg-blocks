@@ -3,6 +3,17 @@ A record of the changes made to `ALPS Gutenberg Blocks`.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.7.0]
+
+### Added
+- Pamokų sąrašas block (`alps-gutenberg-blocks/lesson-list`): the Sabbath School lessons of one quarter (one category) for the dievozodis.lt quarter pages, in place of the plain latest-posts list. Each lesson shows its number, week dates (read from the "Gruodžio 26–sausio 1 d." line in the post, the year taken nearest to the post date), title, readings and memory verse, and the current week's lesson is highlighted (`aria-current="date"`). Posts titled "#N Title" are lessons; the one without a number is the introduction, shown first as a light card after the ALPS CTA Block pattern.
+- Each lesson's YouTube video: the first YouTube embed (`wp:embed` or `[embedyt]`) in the post; plain links are ignored. Thumbnails come from `i.ytimg.com`; the player is never loaded until a visitor asks for it.
+- Three layouts (sidebar „Išdėstymas“): **hero** (default; this week's lesson large on top in the theme colour, its video playing in place from youtube-nocookie.com after a click, falling back to „Kita pamoka“ before the quarter and „Naujausia pamoka“ after it, compact rows below with a „Vaizdo įrašas“ link), **media** (a 16:9 tile on the left: the video's thumbnail with the lesson number as a corner badge), **side** (the thumbnail on the right).
+- Media layout, lessons without a video (sidebar „Kai vaizdo įrašo nėra“): the page's featured image (the quarter cover) cropped and dimmed with the same number badge (default), the number on the theme colour, or nothing. Upcoming lessons show grey. On narrow screens the tile becomes a small square beside the title.
+- Optional: scheduled (future) lessons without a link („Netrukus“), heading, and switches for introduction, readings, memory verse and videos. Password-protected posts show no excerpt. Category by ID or slug, at most 30 posts.
+- When the page's columns contain the list (`.text .wp-block-columns` with the block in a column), up to 1280 px they stack with the list first and the other columns (the support banner) below it at most 360 px wide, so a narrow side column with small text does not sit beside or above the lessons.
+- The stylesheet loads only where the block renders; the 1 KB script only with a hero video. Theme colours come from the ALPS `u-theme--*` classes, with fallbacks.
+
 ## [3.6.0]
 
 ### Added

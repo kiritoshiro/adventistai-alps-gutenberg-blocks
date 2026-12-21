@@ -13,6 +13,7 @@ const newspaper = JSON.parse(fs.readFileSync(path.join(root, 'src/newspaper-post
 const external = JSON.parse(fs.readFileSync(path.join(root, 'src/external-posts/block.json'), 'utf8'));
 const podcast = JSON.parse(fs.readFileSync(path.join(root, 'src/podcast-season/block.json'), 'utf8'));
 const vienas = JSON.parse(fs.readFileSync(path.join(root, 'src/vienas-balsas/block.json'), 'utf8'));
+const lessons = JSON.parse(fs.readFileSync(path.join(root, 'src/lesson-list/block.json'), 'utf8'));
 const registered = new Map();
 const stub = new Proxy(function () { return stub; }, { get(target, key) { return Reflect.has(target, key) ? Reflect.get(target, key) : stub; } });
 const wp = {
@@ -25,8 +26,8 @@ wp.blockEditor = { useBlockProps: () => ({}), InspectorControls: stub, BlockCont
 const bundle = fs.readFileSync(path.join(root, 'dist/blocks.build.js'), 'utf8');
 vm.runInNewContext(bundle, { window: { wp }, wp, console, URL }, { timeout: 5000 });
 
-assert.deepEqual([...registered.keys()], [metadata.name, youtube.name, books.name, newspaper.name, external.name, podcast.name, vienas.name], 'All seven blocks register, nothing else');
-for (const data of [metadata, youtube, books, newspaper, external, podcast, vienas]) {
+assert.deepEqual([...registered.keys()], [metadata.name, youtube.name, books.name, newspaper.name, external.name, podcast.name, vienas.name, lessons.name], 'All eight blocks register, nothing else');
+for (const data of [metadata, youtube, books, newspaper, external, podcast, vienas, lessons]) {
   const block = registered.get(data.name);
   assert.equal(typeof block.edit, 'function', `${data.name} has an editor`);
   assert.equal(block.save(), null, `${data.name} is rendered in PHP`);
