@@ -20,6 +20,9 @@ function esc_url($s) { return esc_attr($s); }
 function esc_html__($s, $d) { return esc_html($s); }
 function __($s, $d) { return $s; }
 function wp_date($f) { return $GLOBALS['today']; }
+function is_admin() { return $GLOBALS['admin'] ?? false; }
+function is_preview() { return false; }
+function current_user_can($cap) { return $GLOBALS['canEdit'] ?? false; }
 function get_the_ID() { return $GLOBALS['pageId'] ?? false; }
 function get_post_thumbnail_id($id) { return $GLOBALS['pageThumb'] ?? 0; }
 function wp_get_attachment_image_url($id, $size) { return 'https://example.test/cover-' . $id . '-' . $size . '.jpg?a=1&b=2'; }
@@ -43,7 +46,14 @@ $GLOBALS['posts'] = [
 
 require dirname(__DIR__) . '/src/lesson-list/class-lesson-list-block.php';
 use ALPS\Gutenberg\Blocks\LessonListBlock;
-$block = new LessonListBlock();
+$raw = new LessonListBlock();
+// Most checks are about the list, so they get a category unless they set one.
+$block = new class extends LessonListBlock {
+    public function render($attributes)
+    {
+        return parent::render((is_array($attributes) ? $attributes : []) + ['category' => 'ketvirtis']);
+    }
+};
 $failures = 0;
 $checks = 0;
 function check($label, $ok) { global $failures, $checks; ++$checks; $failures += $ok ? 0 : 1; echo ($ok ? 'PASS ' : 'FAIL ') . $label . "\n"; }
@@ -67,7 +77,7 @@ $html = $block->render(['category' => '92', 'layout' => 'side']);
 check('category ID becomes cat', WP_Query::$last['cat'] === 92 && ! isset(WP_Query::$last['category_name']));
 check('only published posts by default', WP_Query::$last['post_status'] === 'publish' && strpos($html, 'Žmogaus Sūnus') === false);
 check('side: only the stylesheet is enqueued', $GLOBALS['enqueued'] === ['alps-gb-lesson-list']);
-check('side: dark introduction card first, title without "Įžanga –"', strpos($html, 'alps-ll__intro u-theme--border-color--dark--left">') < strpos($html, 'alps-ll__list') && strpos($html, '>Didžiosios apokaliptinės pranašystės</a></h3>') !== false);
+check('side: dark introduction card first, title without "Įžanga –"', strpos($html, 'alps-ll__intro u-theme--border-color--dark--left">') < strpos($html, 'alps-ll__list') && strpos($html, '>Didžiosios apokaliptinės pranašystės</a></h2>') !== false && strpos($html, '<h2 class="alps-ll__title">') !== false && strpos($html, '<h3') === false);
 check('introduction text from its first long paragraph', strpos($html, 'Šiais metais sulaukėme ypatingos sukakties.') !== false);
 check('lessons sorted by number', strpos($html, 'Apokaliptinių pranašysčių aiškinimas') < strpos($html, 'Danieliaus 2 ir Danieliaus 7'));
 check('this week highlighted once', substr_count($html, 'is-current') === 1 && substr_count($html, 'aria-current="date"') === 1 && strpos($html, 'Šią savaitę') !== false);
@@ -112,12 +122,26 @@ check('media placeholder "none": tiles only for videos', substr_count($html, '<d
 check('unknown placeholder means cover', strpos($block->render(['layout' => 'media', 'placeholder' => '<x>']), 'alps-ll__tile--cover') !== false);
 check('cover only in the media layout', strpos($block->render(['layout' => 'side', 'showVideos' => false]), 'alps-ll__tile') === false);
 unset($GLOBALS['pageId'], $GLOBALS['pageThumb']);
+// Without a category: nothing for visitors, a reminder for editors in the editor.
+check('no category: visitors get nothing', $raw->render([]) === '' && $raw->render(['category' => '  ']) === '' && $raw->render(['category' => ['x']]) === '');
+$GLOBALS['admin'] = true;
+check('no category: no reminder for users who cannot edit', $raw->render([]) === '');
+$GLOBALS['canEdit'] = true;
+check('no category: editors see a reminder, no posts listed', strpos($raw->render([]), 'Nurodykite ketvirčio kategoriją') !== false && strpos($raw->render([]), 'alps-ll__item') === false);
+unset($GLOBALS['admin'], $GLOBALS['canEdit']);
+// A scheduled post whose week includes today is "Netrukus", not this week's lesson.
+$saved = $GLOBALS['posts'];
+foreach ($GLOBALS['posts'] as $p) { if ($p->ID === 11) { $p->post_status = 'future'; } }
+$html = $block->render(['layout' => 'media', 'showUpcoming' => true]);
+check('scheduled lesson in the current week is not current', strpos($html, 'is-current') === false && strpos($html, 'aria-current') === false && strpos($html, 'Šią savaitę') === false);
+foreach ($GLOBALS['posts'] as $p) { if ($p->ID === 11) { $p->post_status = 'publish'; } }
+$GLOBALS['posts'] = $saved;
 check('unknown layout falls back to hero', strpos($block->render(['layout' => 'x<y']), 'alps-ll--hero') !== false);
 
 // Options.
 $html = $block->render(['layout' => 'side', 'category' => 'ketvirtis', 'showUpcoming' => true, 'showIntro' => false, 'showVerse' => false, 'heading' => 'Pamokos <b>']);
 check('category slug becomes category_name', WP_Query::$last['category_name'] === 'ketvirtis' && ! isset(WP_Query::$last['cat']));
-check('scheduled lessons listed without a link and escaped', strpos($html, 'is-upcoming') !== false && strpos($html, 'Žmogaus Sūnus &lt;script&gt;</h3>') !== false && strpos($html, '?p=13') === false && strpos($html, 'Netrukus') !== false);
+check('scheduled lessons listed without a link and escaped', strpos($html, 'is-upcoming') !== false && strpos($html, 'Žmogaus Sūnus &lt;script&gt;</h3>') !== false && strpos($html, '<h2 class="alps-ll__heading">') !== false && strpos($html, '?p=13') === false && strpos($html, 'Netrukus') !== false);
 check('scheduled lessons show no videos', strpos($html, 'is-upcoming') !== false && strpos($html, 'EEEEEEEEEEE') === false);
 $html2 = $block->render(['layout' => 'side', 'showVideos' => false]);
 check('videos can be hidden', strpos($html2, 'alps-ll__video') === false);

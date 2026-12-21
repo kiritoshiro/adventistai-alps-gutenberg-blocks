@@ -132,7 +132,7 @@
 	padding: 0;
 	color: var(--alps-ll-ink);
 	font-family: "Noto Serif", Georgia, Times, "Times New Roman", serif !important;
-	font-size: 1.375rem;
+	font-size: 1.375rem !important;
 	font-weight: 700;
 	line-height: 1.3;
 	text-transform: none;
@@ -184,7 +184,7 @@
 	.alps-ll__intro-title {
 		flex: 1 1 auto;
 		margin: 0 !important;
-		font-size: 1.0625rem;
+		font-size: 1.0625rem !important;
 	}
 }
 
@@ -308,7 +308,7 @@
 	font-family: "Noto Sans", "Helvetica", "Arial", sans-serif !important;
 	padding: 0;
 	color: var(--alps-ll-ink);
-	font-size: 1.1875rem;
+	font-size: 1.1875rem !important;
 	font-weight: 600;
 	line-height: 1.35;
 	text-transform: none;
@@ -388,7 +388,7 @@
 	}
 
 	.alps-ll.alps-ll .alps-ll__intro-title {
-		font-size: 1.3125rem;
+		font-size: 1.3125rem !important;
 	}
 }
 
@@ -535,7 +535,7 @@
 	padding: 0;
 	color: #fff;
 	font-family: "Noto Sans", "Helvetica", "Arial", sans-serif !important;
-	font-size: 1.625rem;
+	font-size: 1.625rem !important;
 	font-weight: 700;
 	line-height: 1.25;
 	text-transform: none;
@@ -609,7 +609,7 @@
 	}
 
 	.alps-ll.alps-ll .alps-ll__hero-title {
-		font-size: 1.375rem;
+		font-size: 1.375rem !important;
 	}
 }
 

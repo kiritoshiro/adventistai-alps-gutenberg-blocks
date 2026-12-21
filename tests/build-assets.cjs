@@ -63,6 +63,9 @@ vm.runInNewContext(view, { window: windowStub, document: documentStub, URLSearch
 listeners.click({ target: cards[1] });
 assert.equal(player.child.src, 'https://www.youtube-nocookie.com/embed/v2aaaaaaaaa?autoplay=1&playsinline=1&rel=0&playlist=v3aaaaaaaaa%2Cv1aaaaaaaaa', 'Clicking a card plays it, then the following videos');
 assert.equal(player.child.referrerPolicy, 'strict-origin-when-cross-origin');
+// Lesson list front end: the hero video plays in place, with a referrer (YouTube error 153).
+const llView = fs.readFileSync(path.join(root, 'dist/lesson-list.js'), 'utf8');
+assert(llView.length < 2000 && llView.includes('youtube-nocookie.com/embed/') && llView.includes('strict-origin-when-cross-origin'), `Lesson list player is youtube-nocookie with a referrer (JS ${llView.length} B)`);
 // Exercise the real editor function: opening does not mutate saved content and
 // controls update only their attributes. The server preview receives the settings.
 const bookDefaults = Object.fromEntries(Object.entries(books.attributes).map(([key, value]) => [key, value.default]));

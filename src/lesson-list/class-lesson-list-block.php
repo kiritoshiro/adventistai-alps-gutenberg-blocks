@@ -187,7 +187,8 @@ class LessonListBlock
                 $intro = $intro ?? $item;
                 continue;
             }
-            $item['current'] = $item['week'] && $item['week'][1] <= $today && $today <= $item['week'][2];
+            // A scheduled post is "Netrukus", never this week's lesson.
+            $item['current'] = ! $item['upcoming'] && $item['week'] && $item['week'][1] <= $today && $today <= $item['week'][2];
             $lessons[] = $item;
         }
         usort($lessons, function ($a, $b) {
@@ -272,7 +273,7 @@ class LessonListBlock
         if ($lesson['week']) {
             $out .= '<p class="alps-ll__hero-date"><time datetime="' . esc_attr($lesson['week'][1]) . '">' . esc_html($lesson['week'][0]) . '</time></p>';
         }
-        $out .= '<h3 class="alps-ll__hero-title"><a href="' . esc_url($lesson['url']) . '">' . esc_html($lesson['title']) . '</a></h3>'
+        $out .= '<h' . $this->level . ' class="alps-ll__hero-title"><a href="' . esc_url($lesson['url']) . '">' . esc_html($lesson['title']) . '</a></h' . $this->level . '>'
             . $this->details($lesson, $showReadings, $showVerse)
             . '<a class="alps-ll__button" href="' . esc_url($lesson['url']) . '" aria-hidden="true" tabindex="-1">' . esc_html__('Skaityti pamoką', 'alps-gutenberg-blocks') . ' →</a>'
             . '</div>';
@@ -291,7 +292,7 @@ class LessonListBlock
     {
         $out = '<div class="alps-ll__intro u-theme--border-color--dark--left' . ($compact ? ' alps-ll__intro--compact' : '') . '">'
             . '<p class="alps-ll__eyebrow u-theme--color--dark">' . esc_html__('Įžanga', 'alps-gutenberg-blocks') . '</p>'
-            . '<h3 class="alps-ll__intro-title"><a href="' . esc_url($intro['url']) . '">' . esc_html(preg_replace('/^Įžanga\s*[–—:-]\s*/u', '', $intro['title'])) . '</a></h3>';
+            . '<h' . $this->level . ' class="alps-ll__intro-title"><a href="' . esc_url($intro['url']) . '">' . esc_html(preg_replace('/^Įžanga\s*[–—:-]\s*/u', '', $intro['title'])) . '</a></h' . $this->level . '>';
         $text = $compact ? '' : self::introText($intro['content']);
         if ('' !== $text) {
             $out .= '<p class="alps-ll__intro-text">' . esc_html($text) . '</p>';
@@ -308,6 +309,9 @@ class LessonListBlock
         return is_string($url) ? $url : '';
     }
 
+    /** Heading level of the lesson, hero and introduction titles. */
+    private $level = 2;
+
     public function render($attributes)
     {
         $attributes = is_array($attributes) ? $attributes : [];
@@ -319,6 +323,14 @@ class LessonListBlock
         $layout = in_array($attributes['layout'] ?? '', ['hero', 'media', 'side'], true) ? $attributes['layout'] : 'hero';
         $placeholder = in_array($attributes['placeholder'] ?? '', ['cover', 'color', 'none'], true) ? $attributes['placeholder'] : 'cover';
         $cover = 'media' === $layout && 'cover' === $placeholder ? self::coverUrl() : '';
+        $category = $attributes['category'] ?? '';
+        if (! is_scalar($category) || '' === trim((string) $category)) {
+            // Without a category the query would list unrelated site posts: tell editors, show visitors nothing.
+            $editor = (defined('REST_REQUEST') && REST_REQUEST) || is_admin() || is_preview();
+            return $editor && current_user_can('edit_posts')
+                ? '<div ' . get_block_wrapper_attributes(['class' => 'alps-ll']) . '><p class="alps-ll__empty">' . esc_html__('Nurodykite ketvirčio kategoriją (bloko nustatymuose).', 'alps-gutenberg-blocks') . '</p></div>'
+                : '';
+        }
         $query = new \WP_Query($this->queryArgs($attributes, $showUpcoming));
         wp_enqueue_style(self::HANDLE);
 
@@ -328,6 +340,8 @@ class LessonListBlock
         if ('' !== $heading) {
             $output .= '<h2 class="alps-ll__heading">' . esc_html($heading) . '</h2>';
         }
+        // Titles sit under the block's own h2 when it has one, else directly under the page's h1.
+        $this->level = '' !== $heading ? 3 : 2;
         $today = wp_date('Y-m-d');
         [$intro, $lessons] = $this->lessons($query->posts, $today);
         if (! $lessons && ! ($showIntro && $intro)) {
@@ -375,7 +389,7 @@ class LessonListBlock
                 }
                 $output .= '<div class="alps-ll__body">' . $this->meta($lesson);
                 $label = '<span class="alps-ll__sr">' . esc_html(sprintf(__('%d pamoka:', 'alps-gutenberg-blocks'), $lesson['number'])) . ' </span>' . esc_html($lesson['title']);
-                $output .= '<h3 class="alps-ll__title">' . ($lesson['upcoming'] ? $label : '<a href="' . esc_url($lesson['url']) . '">' . $label . '</a>') . '</h3>';
+                $output .= '<h' . $this->level . ' class="alps-ll__title">' . ($lesson['upcoming'] ? $label : '<a href="' . esc_url($lesson['url']) . '">' . $label . '</a>') . '</h' . $this->level . '>';
                 if ('hero' === $layout) {
                     // Compact rows under the hero: readings only, and a link to the video.
                     $output .= $this->details($lesson, $showReadings, false);
