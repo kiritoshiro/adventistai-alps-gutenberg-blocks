@@ -327,16 +327,9 @@ a.alps-ln__row-link:hover .alps-ln__row-title {
 // The ALPS theme stacks Columns up to 1100px and WordPress up to 781px. Columns
 // with the list in one of them stay side by side down to 700px: a narrow side
 // column with the list, the rest for the text. What follows the list (the support
-// banner) goes under the whole lesson, as it does on a phone.
+// banner) gets narrower with its column, and up to 900px, where the list is
+// numbers only, goes under the whole lesson, as it does on a phone.
 $alps-ln-cols: '.text .wp-block-columns:not(.is-not-stacked-on-mobile):has(> .wp-block-column > .alps-ln--list:first-child)';
-
-@media (max-width: 1100px) {
-	#{$alps-ln-cols} > .wp-block-column > .alps-ln--list ~ * {
-		width: 100%;
-		max-width: 360px;
-		margin: 32px auto 0 !important;
-	}
-}
 
 @media (min-width: 700px) and (max-width: 1100px) {
 	#{$alps-ln-cols} {
@@ -351,6 +344,20 @@ $alps-ln-cols: '.text .wp-block-columns:not(.is-not-stacked-on-mobile):has(> .wp
 		min-width: 0;
 	}
 
+	#{$alps-ln-cols} > .wp-block-column:has(> .alps-ln--list:first-child) {
+		grid-column: 2;
+	}
+}
+
+@media (max-width: 900px) {
+	#{$alps-ln-cols} > .wp-block-column > .alps-ln--list ~ * {
+		width: 100%;
+		max-width: 360px;
+		margin: 32px auto 0 !important;
+	}
+}
+
+@media (min-width: 700px) and (max-width: 900px) {
 	// Its blocks become the grid's own items.
 	#{$alps-ln-cols} > .wp-block-column:has(> .alps-ln--list:first-child) {
 		display: contents !important;
