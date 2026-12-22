@@ -9,7 +9,7 @@ const script = fs.readFileSync(path.join(__dirname, '../dist/lesson-nav.js'), 'u
 const SITE = 'https://example.test';
 const share = '<div class="js-hover">share</div><script>window.shared = 1</script>';
 const page = (n, { main = '', head = '', body = '', classes = '' } = {}) => `<!doctype html><html><head><title>Lesson ${n}</title>
-  <link rel="canonical" href="${SITE}/l${n}/"><style id="a">a{}</style>${head}<style id="z">z{}</style></head>
+  <link rel="canonical" href="${SITE}/l${n}/"><style id="a-inline-css">a{}</style>${head}<style id="z-inline-css">z{}</style></head>
   <body class="postid-${n} ${classes}"><header>menu</header><main><h1>Lesson ${n}</h1>
   <nav class="alps-ln alps-ln--pager"><a rel="prev" href="/l${n - 1}/">p</a><a rel="next" href="/l${n + 1}/">n</a></nav>
   <nav class="alps-ln alps-ln--list"><ol class="alps-ln__rows">${[1, 2, 3, 4, 5].map(i => `<li><a href="/l${i}/"><span>${i}</span></a></li>`).join('')}</ol></nav>
@@ -52,7 +52,7 @@ async function open(pages, first = page(2), { slow = {}, before } = {}) {
 }
 
 module.exports = (async () => {
-  const pages = { '/l1/': page(1), '/l2/': page(2), '/l3/': page(3, { head: '<style id="m">m{}</style>', main: '<noscript><i></i></noscript><a id="mail" href="/cdn-cgi/l/email-protection#' + hide('?subject=ž') + '">e</a><p id="to"><span class="__cf_email__" data-cfemail="' + hide('a@b.lt') + '">[x]</span></p>', body: '<script id="alps-gb-video-js" src="/v.js"></script>' }), '/l4/': page(4), '/l5/': page(5) };
+  const pages = { '/l1/': page(1), '/l2/': page(2), '/l3/': page(3, { head: '<style id="m-inline-css">m{}</style><style id="n-inline-css">n{}</style>', main: '<noscript><i></i></noscript><a id="mail" href="/cdn-cgi/l/email-protection#' + hide('?subject=ž') + '">e</a><p id="to"><span class="__cf_email__" data-cfemail="' + hide('a@b.lt') + '">[x]</span></p>', body: '<script id="alps-gb-video-js" src="/v.js"></script>' }), '/l4/': page(4), '/l5/': page(5) };
   {
     const { window, document, asked, events, click } = await open(pages);
     const first = document.querySelector('main');
@@ -66,7 +66,8 @@ module.exports = (async () => {
     assert.equal(window.VTrackConfig.objectId, '3', 'the statistics get the new page');
     assert.equal(window.scrollY, 0);
     assert.equal(document.activeElement, document.querySelector('h1'));
-    assert.deepEqual([...document.querySelectorAll('style')].map(s => s.id), ['a', 'm', 'z'], 'a new style keeps its place');
+    const styles = () => [...document.querySelectorAll('style')].map(s => s.id.replace('-inline-css', '')).join(' ');
+    assert.equal(styles(), 'a m n z', 'new styles keep their order and place');
     assert.equal(document.querySelector('noscript'), null);
     assert.equal(document.querySelector('#mail').getAttribute('href'), 'mailto:?subject=ž', 'Cloudflare\'s hidden addresses are shown');
     assert.equal(document.querySelector('#to').textContent, 'a@b.lt');
@@ -85,6 +86,12 @@ module.exports = (async () => {
     assert.equal(document.querySelector('main'), first, 'Back shows the same page again, with its state');
     assert.equal(window.scrollY, 300);
     assert.equal(document.title, 'Lesson 2');
+    assert.equal(styles(), 'a z', 'styles of the other page are gone');
+    const added = document.head.appendChild(document.createElement('style'));
+    window.history.forward();
+    await tick(30);
+    assert.equal(styles(), 'a m n z ', 'and come back with it; a style added by a script stays');
+    added.remove();
     assert(asked.every(p => /^\/l\d\/$/.test(p)));
   }
   {
@@ -153,6 +160,27 @@ module.exports = (async () => {
     assert.equal(seen.length, 2, 'and the load counts the visit, not this page');
   }
   {
+    // Lesson 2 twice in the history: each visit has its own scroll position.
+    const { window, document, click } = await open(pages);
+    const back = async () => { window.history.back(); await tick(30); };
+    window.history.replaceState({ other: 1 }, '');
+    window.scrollY = 300;
+    await click('a[rel=next]');
+    window.scrollY = 50;
+    await click('a[rel=prev]');
+    assert.equal(document.title, 'Lesson 2');
+    window.scrollY = 700;
+    await click('a[rel=prev]');
+    await back();
+    assert.equal(window.scrollY, 700);
+    await back();
+    assert.equal(window.scrollY, 50);
+    await back();
+    assert.equal(document.title, 'Lesson 2');
+    assert.equal(window.scrollY, 300);
+    assert.equal(window.history.state.other, 1, 'what others keep in the history stays');
+  }
+  {
     const bar = n => `<div id="wp-admin-bar-edit"><a href="/edit/${n}">Edit</a></div>`;
     const { document, left, click } = await open({ ...pages, '/l3/': page(3, { body: bar(3) }) }, page(2, { classes: 'logged-in', body: bar(2) }));
     await click('a[rel=next]');
@@ -166,6 +194,34 @@ module.exports = (async () => {
     await click('a[rel=next]');
     assert.equal(document.title, 'Lesson 2');
     assert.equal(left.length, 1, what + ' opens normally');
+  }
+  {
+    // A played YouTube Channel Videos block that navigation threw away does not act on the next page.
+    const { window } = new JSDOM('<main><div data-alps-ytc><div class="alps-ytc__player"><button class="alps-ytc__poster" data-video="abcdefghijk"></button></div></div></main>', { url: SITE, runScripts: 'outside-only' });
+    const moves = [];
+    window.matchMedia = () => ({ matches: true });
+    window.scrollTo = (...to) => moves.push(to);
+    window.eval(fs.readFileSync(path.join(__dirname, '../dist/youtube-channel.js'), 'utf8'));
+    const root = window.document.querySelector('[data-alps-ytc]');
+    root.querySelector('button').click();
+    assert(root.querySelector('iframe'));
+    const awayAndBack = async () => {
+      window.scrollY = 500;
+      window.dispatchEvent(new window.Event('scroll'));
+      window.dispatchEvent(new window.Event('blur'));
+      window.scrollY = 0;
+      window.dispatchEvent(new window.Event('focus'));
+      await tick(20);
+    };
+    await awayAndBack();
+    assert.deepEqual(moves[0], [0, 500], 'on its own page the player keeps the scroll position');
+    root.remove();
+    window.document.dispatchEvent(new window.CustomEvent('alps-gb:page'));
+    await tick(700);
+    moves.length = 0;
+    await awayAndBack();
+    await tick(700);
+    assert.deepEqual(moves, []);
   }
   console.log('PASS lesson navigation without a reload');
 })();

@@ -5,6 +5,8 @@
 const LINKS = '.alps-ln a[href], .alps-ll a[href]';
 const LESSONS = '.alps-ln:not(.alps-ln--quarters) .alps-ln__rows a[href], .alps-ll a[href]';
 const STYLES = 'style, link[rel~="stylesheet"]';
+// WordPress prints a page's own inline styles with such IDs; styles that scripts add have none.
+const OWN = 'style[id$="-inline-css"], style[data-alps-ln]';
 // Things the theme sets up once, while a page loads: such a page opens normally.
 const LOADED = 'iframe, .js-toggle, .js-toggle-parent, .js-sticky, .js-video, [class*="js-carousel"], .has-dropcap, .has-parallax';
 const EDIT = '#wp-admin-bar-edit a';
@@ -22,10 +24,17 @@ const signature = ( style ) => style.href || style.textContent.trim();
 
 const pages = new Map(); // address → { at, html: Promise, text once it came }
 const views = new Map(); // address → a page already shown, with its state and age
-const scrolls = new Map();
+const scrolls = new Map(); // history entry → scroll position
 let current = key( location.href );
 let since = Date.now(); // when the shown page came from the server
 let turn = 0;
+
+/** The ID of this entry of the tab's history: one address can be there twice. */
+const visit = () => {
+  if ( ! history.state?.alpsLn ) history.replaceState( { ...history.state, alpsLn: Math.random().toString( 36 ).slice( 2 ) }, '' );
+  return history.state.alpsLn;
+};
+let entry = history.state?.alpsLn;
 
 const fresh = ( map, url ) => {
   map.forEach( ( { at }, old ) => Date.now() - at < KEEP || map.delete( old ) );
@@ -46,14 +55,15 @@ function load( url ) {
     if ( ! response.ok || key( response.url ) !== url || ! /text\/html/.test( response.headers.get( 'content-type' ) || '' ) ) throw new Error( 'not a page' );
     return response.text();
   } );
-  const entry = { at: Date.now(), html };
-  pages.set( url, entry );
-  html.then( ( text ) => { entry.text = text; }, () => pages.get( url ) === entry && pages.delete( url ) );
+  const page = { at: Date.now(), html };
+  pages.set( url, page );
+  html.then( ( text ) => { page.text = text; }, () => pages.get( url ) === page && pages.delete( url ) );
   return html;
 }
 
 const describe = ( doc, main ) => ( {
   main,
+  styles: [ ...doc.querySelectorAll( STYLES ) ].filter( ( style ) => ! main.contains( style ) ),
   title: doc.title,
   classes: doc.body.className,
   canonical: doc.querySelector( 'link[rel="canonical"]' )?.href,
@@ -89,22 +99,29 @@ function parse( html, at ) {
   } );
   main.querySelectorAll( 'noscript' ).forEach( ( element ) => element.remove() );
 
-  // Styles this page does not have yet, in the place they have on the new one.
-  const have = new Map( [ ...document.querySelectorAll( STYLES ) ].map( ( style ) => [ signature( style ), style ] ) );
-  const styles = [ ...doc.querySelectorAll( STYLES ) ].filter( ( style ) => ! main.contains( style ) );
-  if ( styles.some( ( style ) => style.href && ! have.has( signature( style ) ) ) ) throw new Error( 'other style sheets' );
-  let next = null;
-  styles.reverse().forEach( ( style ) => {
-    const same = have.get( signature( style ) );
-    if ( ! same ) {
-      const copy = document.importNode( style, true );
-      next ? next.before( copy ) : document.head.append( copy );
-    }
-    next = same && ! same.closest( 'main' ) ? same : next;
-  } );
+  const view = describe( doc, main );
+  const have = new Set( [ ...document.querySelectorAll( STYLES ) ].map( signature ) );
+  if ( view.styles.some( ( style ) => style.href && ! have.has( style.href ) ) ) throw new Error( 'other style sheets' );
   // Scripts of this plugin's other blocks, such as the video list of a quarter page.
   const scripts = [ ...doc.querySelectorAll( 'script[src][id^="alps-gb"]' ) ].map( ( script ) => script.src );
-  return { ...describe( doc, main ), scripts, at };
+  return { ...view, scripts, at };
+}
+
+/** Gives the page exactly these inline styles, in this order. */
+function restyle( styles ) {
+  const wanted = new Set( styles.map( signature ) );
+  document.querySelectorAll( OWN ).forEach( ( style ) => style.closest( 'main' ) || wanted.has( signature( style ) ) || style.remove() );
+  const have = new Map( [ ...document.querySelectorAll( STYLES ) ].filter( ( style ) => ! style.closest( 'main' ) ).map( ( style ) => [ signature( style ), style ] ) );
+  let last = null;
+  styles.forEach( ( style ) => {
+    let same = have.get( signature( style ) );
+    if ( ! same ) {
+      same = document.importNode( style, true );
+      same.dataset.alpsLn = '';
+      last ? last.after( same ) : document.head.prepend( same );
+    }
+    last = same;
+  } );
 }
 
 /** The page at this address if it can be shown at once. */
@@ -115,7 +132,8 @@ const ready = ( url ) => {
 
 function show( view, url, push ) {
   const old = document.querySelector( 'main' );
-  scrolls.set( current, window.scrollY );
+  if ( push ) entry = visit();
+  scrolls.set( entry, window.scrollY );
   // A player would start again by itself when the page comes back.
   old.querySelector( 'iframe' ) ? views.delete( current ) : views.set( current, { ...describe( document, old ), at: since } );
 
@@ -123,6 +141,7 @@ function show( view, url, push ) {
   // The visitor statistics plugin counts the new address by this ID.
   if ( window.VTrackConfig ) window.VTrackConfig.objectId = ( view.classes.match( /\b(?:postid|page-id)-(\d+)/ ) || [] )[ 1 ] || '';
   if ( push ) history.pushState( null, '', url );
+  entry = visit();
   history.scrollRestoration = 'manual';
   current = url;
   since = view.at;
@@ -131,6 +150,7 @@ function show( view, url, push ) {
   const canonical = document.querySelector( 'link[rel="canonical"]' );
   if ( canonical && view.canonical ) canonical.href = view.canonical;
   if ( view.edit ) document.querySelector( EDIT ).href = view.edit;
+  restyle( view.styles );
   old.replaceWith( document.adoptNode( view.main ) );
 
   const loaded = new Set( [ ...document.scripts ].map( ( script ) => script.src ) );
@@ -142,7 +162,7 @@ function show( view, url, push ) {
   document.dispatchEvent( new CustomEvent( 'alps-gb:page' ) );
 
   // As after a page load: at the top, and screen readers read the title.
-  window.scrollTo( { top: push ? 0 : scrolls.get( url ) || 0, behavior: 'instant' } );
+  window.scrollTo( { top: push ? 0 : scrolls.get( entry ) || 0, behavior: 'instant' } );
   const title = view.main.querySelector( 'h1' );
   if ( title ) {
     title.tabIndex = -1;
@@ -215,7 +235,10 @@ if ( document.querySelector( 'main' ) && window.DOMParser && window.fetch ) {
     const url = key( location.href );
     turn++; // A clicked page that has not come yet is no longer wanted.
     root.classList.remove( 'alps-ln-loading' );
-    if ( url === current ) return;
+    if ( url === current ) {
+      entry = visit();
+      return;
+    }
     try {
       const view = ready( url );
       if ( ! view ) throw new Error( 'not in memory' );

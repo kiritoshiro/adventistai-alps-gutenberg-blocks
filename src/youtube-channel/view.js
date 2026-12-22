@@ -45,7 +45,7 @@ function relativeDates( root ) {
  * when the player leaves fullscreen. Remember the position while the player
  * is in view and restore it if the page jumps back near the top.
  */
-function keepScrollAfterFullscreen( player ) {
+function keepScrollAfterFullscreen( player, signal ) {
 	let saved = null;
 	let away = false;
 	const near = () => {
@@ -63,7 +63,7 @@ function keepScrollAfterFullscreen( player ) {
 		}
 		const target = saved;
 		[ 0, 80, 250, 600 ].forEach( ( delay ) => setTimeout( () => {
-			if ( window.scrollY < 80 && target > 120 ) {
+			if ( ! signal.aborted && window.scrollY < 80 && target > 120 ) {
 				window.scrollTo( 0, target );
 			}
 		}, delay ) );
@@ -80,14 +80,14 @@ function keepScrollAfterFullscreen( player ) {
 			restore();
 		}
 	};
-	window.addEventListener( 'scroll', () => away || remember(), { passive: true } );
+	window.addEventListener( 'scroll', () => away || remember(), { passive: true, signal } );
 	const change = () => ( document.fullscreenElement || document.webkitFullscreenElement ? leave() : back() );
-	document.addEventListener( 'fullscreenchange', change );
-	document.addEventListener( 'webkitfullscreenchange', change );
+	document.addEventListener( 'fullscreenchange', change, { signal } );
+	document.addEventListener( 'webkitfullscreenchange', change, { signal } );
 	// Native iOS video fullscreen is not reported as fullscreenElement.
-	window.addEventListener( 'blur', leave );
-	window.addEventListener( 'focus', back );
-	document.addEventListener( 'visibilitychange', () => ( document.hidden ? leave() : back() ) );
+	window.addEventListener( 'blur', leave, { signal } );
+	window.addEventListener( 'focus', back, { signal } );
+	document.addEventListener( 'visibilitychange', () => ( document.hidden ? leave() : back() ), { signal } );
 	remember();
 }
 
@@ -99,6 +99,8 @@ function setUp( root ) {
 	const nowTitle = root.querySelector( '.alps-ytc__now-title' );
 	const watch = root.querySelector( '.alps-ytc__watch' );
 	let playing = '';
+	// Lesson navigation throws a page with a player away: nothing of it may stay.
+	const gone = new AbortController();
 
 	function mark( id ) {
 		cards.forEach( ( card ) => {
@@ -134,7 +136,8 @@ function setUp( root ) {
 		player.replaceChildren( frame );
 		mark( id );
 		if ( first ) {
-			keepScrollAfterFullscreen( player );
+			keepScrollAfterFullscreen( player, gone.signal );
+			document.addEventListener( 'alps-gb:page', () => root.isConnected || gone.abort(), { signal: gone.signal } );
 		}
 	}
 
@@ -199,7 +202,9 @@ function setUp( root ) {
 	// changed the text): a ResizeObserver reports once layout is done, and
 	// again whenever the row changes size.
 	if ( window.ResizeObserver ) {
-		new ResizeObserver( schedule ).observe( track );
+		const observer = new ResizeObserver( schedule );
+		observer.observe( track );
+		gone.signal.addEventListener( 'abort', () => observer.disconnect() );
 	} else {
 		window.addEventListener( 'resize', schedule );
 		schedule();

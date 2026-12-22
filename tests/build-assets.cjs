@@ -60,7 +60,7 @@ const section = el({ dataset: { iframeTitle: 'Player' }, contains: () => true, q
 cards.forEach(card => { card.closest = () => card; });
 const documentStub = { readyState: 'complete', documentElement: { lang: 'lt-LT' }, querySelectorAll: () => [section], createElement: () => ({}), addEventListener() {} };
 const windowStub = { matchMedia: () => ({ matches: false }), addEventListener() {}, innerHeight: 800, scrollY: 0 };
-vm.runInNewContext(view, { window: windowStub, document: documentStub, URLSearchParams, Intl, Date, Math, getComputedStyle: () => ({}) }, { timeout: 5000 });
+vm.runInNewContext(view, { window: windowStub, document: documentStub, AbortController, URLSearchParams, Intl, Date, Math, getComputedStyle: () => ({}) }, { timeout: 5000 });
 listeners.click({ target: cards[1] });
 assert.equal(player.child.src, 'https://www.youtube-nocookie.com/embed/v2aaaaaaaaa?autoplay=1&playsinline=1&rel=0&playlist=v2aaaaaaaaa%2Cv3aaaaaaaaa%2Cv1aaaaaaaaa', 'Clicking a card plays it, then the following videos');
 assert.equal(player.child.referrerPolicy, 'strict-origin-when-cross-origin');
