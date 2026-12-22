@@ -71,6 +71,7 @@ const lnStyle = fs.readFileSync(path.join(root, 'dist/lesson-nav.css'), 'utf8');
 assert(lnStyle.length < 12000 && lnStyle.includes('.alps-ln--pager') && !/\$|@import|url\(/.test(lnStyle), `Lesson navigation CSS is compiled and small (${lnStyle.length} B)`);
 assert(/display:contents\s*!important/.test(lnStyle) && lnStyle.includes('.alps-ln--list~*'), 'What follows the list goes under the lesson in narrow windows');
 assert(/max-width:\s*900px/.test(lnStyle) && lnStyle.includes(':not(.alps-ln--quarters)'), 'Narrow windows show the lessons as numbers, but not the quarters');
+assert(lnStyle.includes(':has(:focus-visible) .is-upcoming .alps-ln__row-text'), 'Keyboard users see the titles of lessons that are not links');
 assert(fs.readFileSync(path.join(root, 'dist/lesson-list.css'), 'utf8').includes('.alps-ll:not(.alps-ll--single)'), 'A lesson post with a video keeps its text before the side column');
 // The workflows run only this file, so the player's behaviour test runs from here.
 require('./lesson-list-view.cjs');

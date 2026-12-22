@@ -470,6 +470,14 @@ $alps-ln-lessons: '.alps-ln--list:not(.alps-ln--quarters)';
 			clip-path: none;
 		}
 
+		// Lessons not yet published are not links, so they cannot take the focus:
+		// their titles show while the keyboard is anywhere in the list.
+		&:has(:focus-visible) .is-upcoming .alps-ln__row-text {
+			max-width: 320px;
+			padding: 3px 10px;
+			clip-path: none;
+		}
+
 		.alps-ln__row .alps-ln__row-title {
 			color: #fff !important;
 		}
