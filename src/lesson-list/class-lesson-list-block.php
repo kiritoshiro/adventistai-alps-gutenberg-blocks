@@ -26,7 +26,7 @@ class LessonListBlock
     {
         $plugin = dirname(__DIR__, 2) . '/plugin.php';
         wp_register_style(self::HANDLE, plugins_url('dist/lesson-list.css', $plugin), [], ALPS_GUTENBERG_VERSION);
-        // Plays the hero video in place after a click; only enqueued with a hero video.
+        // Plays the videos on the page after a click; only enqueued with a video.
         wp_register_script(self::HANDLE . '-view', plugins_url('dist/lesson-list.js', $plugin), [], ALPS_GUTENBERG_VERSION, ['strategy' => 'defer', 'in_footer' => true]);
         register_block_type(__DIR__ . '/block.json', ['render_callback' => [$this, 'render']]);
     }
@@ -229,16 +229,17 @@ class LessonListBlock
     }
 
     /**
-     * A YouTube thumbnail that opens the video. Without JavaScript, or when
-     * $inline is false, it opens YouTube in a new tab; with $inline the view
-     * script plays it in place (youtube-nocookie) after the click.
+     * A YouTube thumbnail. After a click the view script plays the video on the
+     * page (youtube-nocookie): in place with $inline, otherwise in a large
+     * dialog. Without JavaScript the link opens YouTube in a new tab.
      */
     public static function videoLink($id, $title, $size, $inline)
     {
         /* translators: %s: lesson title */
-        $label = sprintf(__('Žiūrėti vaizdo įrašą: %s', 'alps-gutenberg-blocks'), $title) . ($inline ? '' : ' (YouTube, ' . __('atsidaro naujame lange', 'alps-gutenberg-blocks') . ')');
+        $label = sprintf(__('Žiūrėti vaizdo įrašą: %s', 'alps-gutenberg-blocks'), $title);
+        wp_enqueue_script(self::HANDLE . '-view');
         $dims = 'maxresdefault' === $size ? ['1280', '720'] : ('hqdefault' === $size ? ['480', '270'] : ['320', '180']);
-        return '<a class="alps-ll__video" href="' . esc_url('https://www.youtube.com/watch?v=' . $id) . '" target="_blank" rel="noopener" aria-label="' . esc_attr($label) . '"' . ($inline ? ' data-alps-ll-video="' . esc_attr($id) . '"' : '') . '>'
+        return '<a class="alps-ll__video" href="' . esc_url('https://www.youtube.com/watch?v=' . $id) . '" target="_blank" rel="noopener" aria-label="' . esc_attr($label) . '"' . ' data-alps-ll-video="' . esc_attr($id) . '"' . ($inline ? ' data-alps-ll-inline' : '') . '>'
             . '<img src="' . esc_url('https://i.ytimg.com/vi/' . $id . '/' . $size . '.jpg') . '" alt="" width="' . $dims[0] . '" height="' . $dims[1] . '" loading="lazy" decoding="async">'
             . '<span class="alps-ll__play" aria-hidden="true"></span></a>';
     }
@@ -370,9 +371,6 @@ class LessonListBlock
             if ($hero) {
                 $heroId = $hero['id'];
                 $output .= $this->hero($hero, $eyebrow, $video($hero), $showReadings, $showVerse);
-                if ($video($hero)) {
-                    wp_enqueue_script(self::HANDLE . '-view');
-                }
             }
         }
         if ($showIntro && $intro && ! $intro['upcoming']) {
@@ -388,6 +386,8 @@ class LessonListBlock
                 if ('media' === $layout && ($id || 'none' !== $placeholder)) {
                     // A 16:9 tile: the video's thumbnail, or without a video the
                     // quarter cover (the page's featured image) or the theme colour.
+                    // The whole cover stands in the middle over a blurred copy of itself
+                    // (the same file), like the theme's page header.
                     // On a thumbnail or the cover the number is the same corner badge.
                     $tileClass = 'alps-ll__tile';
                     if (! $id) {
@@ -395,7 +395,7 @@ class LessonListBlock
                     }
                     $output .= '<div class="' . $tileClass . '">'
                         . ($id ? self::videoLink($id, $lesson['title'], 'hqdefault', false) : '')
-                        . (! $id && $cover ? '<img class="alps-ll__tile-img" src="' . esc_url($cover) . '" alt="" loading="lazy" decoding="async">' : '')
+                        . (! $id && $cover ? '<img class="alps-ll__tile-blur" src="' . esc_url($cover) . '" alt="" loading="lazy" decoding="async"><img class="alps-ll__tile-img" src="' . esc_url($cover) . '" alt="" loading="lazy" decoding="async">' : '')
                         . '<span class="alps-ll__tile-num" aria-hidden="true">' . (int) $lesson['number'] . '</span></div>';
                 } elseif ('media' !== $layout) {
                     $output .= '<span class="alps-ll__num' . ($lesson['upcoming'] ? '' : ' u-theme--background-color--dark') . '" aria-hidden="true">' . (int) $lesson['number'] . '</span>';
@@ -406,10 +406,11 @@ class LessonListBlock
                 $label = '<span class="alps-ll__sr">' . esc_html($number) . ' </span>' . esc_html($lesson['title']);
                 $output .= '<h' . $this->level . ' class="alps-ll__title">' . ($lesson['upcoming'] ? $label : '<a href="' . esc_url($lesson['url']) . '">' . $label . '</a>') . '</h' . $this->level . '>';
                 if ('hero' === $layout) {
-                    // Compact rows under the hero: readings only, and a link to the video.
+                    // Compact rows under the hero: readings only, and a link that plays the video.
                     $output .= $this->details($lesson, $showReadings, false);
                     if ($id) {
-                        $output .= '<a class="alps-ll__chip" href="' . esc_url('https://www.youtube.com/watch?v=' . $id) . '" target="_blank" rel="noopener"><span class="alps-ll__chip-icon" aria-hidden="true"></span>' . esc_html__('Vaizdo įrašas', 'alps-gutenberg-blocks') . '<span class="alps-ll__sr"> (YouTube, ' . esc_html__('atsidaro naujame lange', 'alps-gutenberg-blocks') . ')</span></a>';
+                        $output .= '<a class="alps-ll__chip" href="' . esc_url('https://www.youtube.com/watch?v=' . $id) . '" target="_blank" rel="noopener" data-alps-ll-video="' . esc_attr($id) . '"><span class="alps-ll__chip-icon" aria-hidden="true"></span>' . esc_html__('Vaizdo įrašas', 'alps-gutenberg-blocks') . '<span class="alps-ll__sr">: ' . esc_html($lesson['title']) . '</span></a>';
+                        wp_enqueue_script(self::HANDLE . '-view');
                     }
                 } else {
                     $output .= $this->details($lesson, $showReadings, $showVerse);
