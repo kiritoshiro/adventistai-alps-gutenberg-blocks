@@ -14,7 +14,8 @@ function get_permalink($p) { $id = is_object($p) ? $p->ID : $p; return get_post(
 function has_block($name, $post) { return false !== strpos($post->post_content, '<!-- wp:' . $name); }
 function wp_next_scheduled($hook, $args) { return in_array([$hook, $args], $GLOBALS['cron'], true); }
 function wp_schedule_single_event($time, $hook, $args) { $GLOBALS['cron'][] = [$hook, $args]; }
-function wp_remote_get($url, $args) { $GLOBALS['got'][] = $url; }
+function wp_remote_get($url, $args) { $GLOBALS['got'][] = $url; return $GLOBALS['down'] ?? false; }
+function is_wp_error($r) { return true === $r; }
 class WP_Query {
     public $posts;
     public function __construct($args) {
@@ -50,7 +51,8 @@ check('hooks, with the post ID for the filter', isset($GLOBALS['hooks']['wp_load
 check('a lesson purges its published quarter and the quarter page', $purge(1) === $u(2, 4, 5));
 check('then loads them and the lesson itself', $GLOBALS['cron'] === [['alps_gb_warm_lessons', [$u(1, 2, 4, 5)]]]);
 $cache->purge([], 1);
-check('one loading per change', count($GLOBALS['cron']) === 1);
+$cache->purge([], 2);
+check('one loading for several lessons of a quarter', count($GLOBALS['cron']) === 1);
 check('a trashed lesson purges the rest', $purge(9) === $u(1, 2, 4, 5));
 check('and is not loaded itself', $GLOBALS['cron'][0][1][0] === $u(1, 2, 4, 5));
 check('a category in the block, a missing quarter page skipped', $purge(10) === $u(11));
@@ -61,6 +63,9 @@ check('another page adds nothing', $purge(8) === [] && $purge(404) === []);
 
 $cache->warm($u(1, 2));
 check('loads every address', $GLOBALS['got'] === $u(1, 2));
+$GLOBALS['down'] = true;
+$cache->warm($u(4, 5));
+check('stops when the site does not answer', $GLOBALS['got'] === $u(1, 2, 4));
 
 $rules = new class { public $added; public function add_rule($mode, $id, $rule) { $this->added = [$mode, $id, $rule]; } };
 $cache->prefetch($rules);

@@ -22,7 +22,7 @@ class LessonCache
         add_action(self::WARM, [$this, 'warm']);
     }
 
-    /** WordPress prefetches a link when it is pressed; lesson links already on hover. */
+    /** WordPress prefetches a link when it is pressed; lesson links already on hover (WordPress 6.8+). */
     public function prefetch($rules)
     {
         $rules->add_rule('prefetch', 'alps-lessons', [
@@ -36,7 +36,11 @@ class LessonCache
         ]);
     }
 
-    /** Adds the pages that show the changed lesson, or the changed quarter page, in their navigation. */
+    /**
+     * Adds the pages that show the changed lesson, or the changed quarter page, in
+     * their navigation, as the post is now: a lesson moved to another quarter stays
+     * in the old quarter's cached pages until they expire.
+     */
     public function purge($urls, $postId)
     {
         $post = get_post($postId);
@@ -46,6 +50,7 @@ class LessonCache
         }
         // After the purge, which follows this filter.
         $all = array_values(array_unique(array_merge('publish' === $post->post_status ? [get_permalink($post)] : [], $related)));
+        sort($all); // Saving several lessons of a quarter schedules it once.
         if (! wp_next_scheduled(self::WARM, [$all])) {
             wp_schedule_single_event(time() + 30, self::WARM, [$all]);
         }
@@ -77,7 +82,9 @@ class LessonCache
     public function warm($urls)
     {
         foreach ((array) $urls as $url) {
-            wp_remote_get($url, ['timeout' => 10]);
+            if (is_wp_error(wp_remote_get($url, ['timeout' => 10]))) {
+                return; // The site does not answer: do not hold WP-Cron.
+            }
         }
     }
 }
