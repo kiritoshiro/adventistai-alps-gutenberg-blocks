@@ -297,3 +297,6 @@ for (const file of ['dist/youtube-channel.css', 'dist/podcast-season.css']) {
   assert(!/#1e3a8a|30,\s*58,\s*138/i.test(text) && text.includes('#2f557f'), file + ' uses Denim');
 }
 console.log(`PASS: Vienas balsas editor controls, CSS (${vienasCss.length} B) and packaged assets; Denim in YouTube and podcast styles.`);
+
+// The workflows run only this file, so the player's behaviour test runs from here.
+require('./lesson-list-view.cjs');

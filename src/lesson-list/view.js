@@ -1,7 +1,7 @@
 // Lesson list: plays a lesson's video on the page after a click
 // (youtube-nocookie), so nothing loads from YouTube's player before the visitor
 // asks for it: the hero video in place, the small ones in a large dialog.
-// Without this script the links open YouTube in a new tab.
+// Without this script the links go to YouTube.
 let dialog;
 
 const player = ( id, title ) => {

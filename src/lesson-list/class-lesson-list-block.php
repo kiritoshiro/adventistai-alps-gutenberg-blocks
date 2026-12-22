@@ -231,7 +231,7 @@ class LessonListBlock
     /**
      * A YouTube thumbnail. After a click the view script plays the video on the
      * page (youtube-nocookie): in place with $inline, otherwise in a large
-     * dialog. Without JavaScript the link opens YouTube in a new tab.
+     * dialog. Without JavaScript the link goes to YouTube.
      */
     public static function videoLink($id, $title, $size, $inline)
     {
@@ -239,7 +239,7 @@ class LessonListBlock
         $label = sprintf(__('Žiūrėti vaizdo įrašą: %s', 'alps-gutenberg-blocks'), $title);
         wp_enqueue_script(self::HANDLE . '-view');
         $dims = 'maxresdefault' === $size ? ['1280', '720'] : ('hqdefault' === $size ? ['480', '270'] : ['320', '180']);
-        return '<a class="alps-ll__video" href="' . esc_url('https://www.youtube.com/watch?v=' . $id) . '" target="_blank" rel="noopener" aria-label="' . esc_attr($label) . '"' . ' data-alps-ll-video="' . esc_attr($id) . '"' . ($inline ? ' data-alps-ll-inline' : '') . '>'
+        return '<a class="alps-ll__video" href="' . esc_url('https://www.youtube.com/watch?v=' . $id) . '" aria-label="' . esc_attr($label) . '"' . ' data-alps-ll-video="' . esc_attr($id) . '"' . ($inline ? ' data-alps-ll-inline' : '') . '>'
             . '<img src="' . esc_url('https://i.ytimg.com/vi/' . $id . '/' . $size . '.jpg') . '" alt="" width="' . $dims[0] . '" height="' . $dims[1] . '" loading="lazy" decoding="async">'
             . '<span class="alps-ll__play" aria-hidden="true"></span></a>';
     }
@@ -409,7 +409,7 @@ class LessonListBlock
                     // Compact rows under the hero: readings only, and a link that plays the video.
                     $output .= $this->details($lesson, $showReadings, false);
                     if ($id) {
-                        $output .= '<a class="alps-ll__chip" href="' . esc_url('https://www.youtube.com/watch?v=' . $id) . '" target="_blank" rel="noopener" data-alps-ll-video="' . esc_attr($id) . '"><span class="alps-ll__chip-icon" aria-hidden="true"></span>' . esc_html__('Vaizdo įrašas', 'alps-gutenberg-blocks') . '<span class="alps-ll__sr">: ' . esc_html($lesson['title']) . '</span></a>';
+                        $output .= '<a class="alps-ll__chip" href="' . esc_url('https://www.youtube.com/watch?v=' . $id) . '" data-alps-ll-video="' . esc_attr($id) . '"><span class="alps-ll__chip-icon" aria-hidden="true"></span>' . esc_html__('Vaizdo įrašas', 'alps-gutenberg-blocks') . '<span class="alps-ll__sr">: ' . esc_html($lesson['title']) . '</span></a>';
                         wp_enqueue_script(self::HANDLE . '-view');
                     }
                 } else {
