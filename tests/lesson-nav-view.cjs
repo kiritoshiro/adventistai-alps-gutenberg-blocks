@@ -210,6 +210,19 @@ module.exports = (async () => {
     assert.equal(window.scrollY, 900);
   }
   {
+    // Inline styles before and after a shared style sheet file, from any order to any other.
+    const file = '<link rel="stylesheet" href="/f.css">';
+    const style = id => `<style id="${id}-inline-css">${id}{}</style>`;
+    const orders = ['p F q', 'F q p', 'q p F', 'F', 'q F p r', 'r p q F'];
+    const head = order => page(2).replace(/<style id="a.*<\/head>/s, order.split(' ').map(id => id === 'F' ? file : style(id)).join('') + '</head>');
+    for (const from of orders) for (const to of orders) {
+      const { document, click } = await open({ '/l3/': head(to).replace(/Lesson 2/g, 'Lesson 3') }, head(from));
+      await click('a[rel=next]');
+      assert.equal(document.title, 'Lesson 3');
+      assert.equal([...document.querySelectorAll('style, link[rel=stylesheet]')].map(s => s.href ? 'F' : s.id[0]).join(' '), to, `${from} → ${to}`);
+    }
+  }
+  {
     const bar = n => `<div id="wp-admin-bar-edit"><a href="/edit/${n}">Edit</a></div>`;
     const { document, left, click } = await open({ ...pages, '/l3/': page(3, { body: bar(3) }) }, page(2, { classes: 'logged-in', body: bar(2) }));
     await click('a[rel=next]');
@@ -218,8 +231,8 @@ module.exports = (async () => {
     assert.equal(document.title, 'Lesson 3');
     assert.equal(left.length, 1, 'a page the user may not edit opens normally');
   }
-  for (const [what, html] of [['a missing page', undefined], ['a page without the navigation', '<main><h1>x</h1></main>'], ['another style sheet', page(3, { head: '<link rel="stylesheet" href="/new.css">' })], ['a script not run yet', page(3, { main: '<script>window.other = 1</script>' })], ['an embedded frame', page(3, { main: '<iframe src="about:blank"></iframe>' })], ['a broken hidden e-mail address', page(3, { main: '<span data-cfemail=""></span>' })]]) {
-    const { document, left, click } = await open({ ...pages, '/l3/': html });
+  for (const [what, html] of [['a missing page', undefined], ['a page without the navigation', '<main><h1>x</h1></main>'], ['another style sheet', page(3, { head: '<link rel="stylesheet" href="/new.css">' })], ['style sheets in another order', page(3, { head: '<link rel="stylesheet" href="/2.css"><link rel="stylesheet" href="/1.css">' })], ['a script not run yet', page(3, { main: '<script>window.other = 1</script>' })], ['an embedded frame', page(3, { main: '<iframe src="about:blank"></iframe>' })], ['a broken hidden e-mail address', page(3, { main: '<span data-cfemail=""></span>' })]]) {
+    const { document, left, click } = await open({ ...pages, '/l3/': html }, page(2, { head: /order/.test(what) ? '<link rel="stylesheet" href="/1.css"><link rel="stylesheet" href="/2.css">' : '' }));
     await click('a[rel=next]');
     assert.equal(document.title, 'Lesson 2');
     assert.equal(left.length, 1, what + ' opens normally');

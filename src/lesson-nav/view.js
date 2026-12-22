@@ -100,8 +100,10 @@ function parse( html, at ) {
   main.querySelectorAll( 'noscript' ).forEach( ( element ) => element.remove() );
 
   const view = describe( doc, main );
-  const have = new Set( [ ...document.querySelectorAll( STYLES ) ].map( signature ) );
-  if ( view.styles.some( ( style ) => style.href && ! have.has( style.href ) ) ) throw new Error( 'other style sheets' );
+  // Style sheet files stay where they are: the same ones, in the same order.
+  const files = [ ...document.querySelectorAll( STYLES ) ].map( ( style ) => style.href );
+  const places = view.styles.filter( ( style ) => style.href ).map( ( style ) => files.indexOf( style.href ) );
+  if ( places.some( ( place, i ) => place < 0 || place < places[ i - 1 ] ) ) throw new Error( 'other style sheets' );
   // Scripts of this plugin's other blocks, such as the video list of a quarter page.
   const scripts = [ ...doc.querySelectorAll( 'script[src][id^="alps-gb"]' ) ].map( ( script ) => script.src );
   return { ...view, scripts, at };
@@ -112,17 +114,24 @@ function restyle( styles ) {
   const wanted = new Set( styles.map( signature ) );
   document.querySelectorAll( OWN ).forEach( ( style ) => style.closest( 'main' ) || wanted.has( signature( style ) ) || style.remove() );
   const have = new Map( [ ...document.querySelectorAll( STYLES ) ].filter( ( style ) => ! style.closest( 'main' ) ).map( ( style ) => [ signature( style ), style ] ) );
+  const follows = ( a, b ) => a && b && b.compareDocumentPosition( a ) & Node.DOCUMENT_POSITION_FOLLOWING;
+  // Every style after the one before it, then every style before the next file.
   let last = null;
-  styles.forEach( ( style ) => {
+  const placed = styles.map( ( style ) => {
     let same = have.get( signature( style ) );
     if ( ! same ) {
       same = document.importNode( style, true );
       same.dataset.alpsLn = '';
       last ? last.after( same ) : document.head.prepend( same );
-    } else if ( last && same.matches( OWN ) && last.compareDocumentPosition( same ) & Node.DOCUMENT_POSITION_PRECEDING ) {
+    } else if ( same.matches( OWN ) && follows( last, same ) ) {
       last.after( same );
     }
-    last = same;
+    return last = same;
+  } );
+  let next = null;
+  placed.reverse().forEach( ( style ) => {
+    if ( style.matches( OWN ) && follows( style, next ) ) next.before( style );
+    next = style;
   } );
 }
 
