@@ -868,40 +868,28 @@ dialog.alps-ll-dialog {
 	}
 }
 
+// On a phone the text runs around the picture and on below it, at the card's width.
 @container alps-ll (max-width: 400px) {
 	.alps-ll--media.alps-ll .alps-ll__item {
-		display: grid;
-		grid-template-columns: 96px minmax(0, 1fr);
-		gap: 12px;
+		display: flow-root;
 	}
 
-	.alps-ll__tile {
+	.alps-ll--media.alps-ll .alps-ll__tile {
 		--alps-ll-play: 28px;
 
-		width: 100%;
+		float: left;
+		width: 96px;
+		margin: 2px 12px 6px 0;
 	}
 
-	.alps-ll--media.alps-ll.alps-ll .alps-ll__title {
-		font-size: 1.0625rem !important;
-	}
-
-	// The number on a colour is a small square.
-	.alps-ll--media.alps-ll .alps-ll__item.no-video:has(.alps-ll__tile) {
-		grid-template-columns: 64px minmax(0, 1fr);
-		align-items: start;
-	}
-
+	// The number on a colour is a small square, the cover an upright tile.
 	.alps-ll--media.alps-ll .no-video .alps-ll__tile {
+		width: 64px;
 		aspect-ratio: 1;
 	}
 
 	.alps-ll--media.alps-ll .no-video .alps-ll__tile-num {
 		font-size: 1.5rem;
-	}
-
-	// The cover fills an upright tile, with the badge in the same corner.
-	.alps-ll--media.alps-ll .alps-ll__item.no-video:has(.alps-ll__tile--cover) {
-		grid-template-columns: 96px minmax(0, 1fr);
 	}
 
 	.alps-ll--media.alps-ll .no-video .alps-ll__tile--cover {
@@ -910,13 +898,23 @@ dialog.alps-ll-dialog {
 
 	.alps-ll--media.alps-ll .alps-ll__video + .alps-ll__tile-num,
 	.alps-ll--media.alps-ll .no-video .alps-ll__tile--cover .alps-ll__tile-num {
-		inset: 5px auto auto 5px;
+		inset: 4px auto auto 4px;
 		width: 26px;
 		height: 26px;
 		font-size: 0.875rem;
 	}
 
-	.alps-ll--media.alps-ll .alps-ll__item.no-video .alps-ll__body {
+	.alps-ll--media.alps-ll.alps-ll .alps-ll__title {
+		font-size: 1.0625rem !important;
+		overflow-wrap: normal;
+		word-break: normal;
+	}
+
+	.alps-ll--media.alps-ll .alps-ll__verse {
+		clear: both;
+	}
+
+	.alps-ll--media.alps-ll .alps-ll__item.no-video:not(:has(.alps-ll__tile)) .alps-ll__body {
 		margin-left: 0;
 	}
 }
