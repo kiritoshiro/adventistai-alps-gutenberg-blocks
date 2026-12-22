@@ -3,6 +3,12 @@ A record of the changes made to `ALPS Gutenberg Blocks`.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.8.0]
+
+### Changed
+- Pamokų sąrašas: a lesson's video now plays on the page. The thumbnails (media and side layouts) and the „Vaizdo įrašas“ link under the hero open a large youtube-nocookie.com player (up to 1280 px) in a dialog instead of a new YouTube tab; the hero video still plays in place. It closes with „Uždaryti“, a click beside the player or Esc; closing removes the player, so the sound stops, and focus returns to the link. Without JavaScript, or with Ctrl/Cmd/Shift-click, the link opens YouTube. The script (1.4 KB) loads only when the list has a video.
+- Pamokų sąrašas, media layout, lessons without a video: the whole cover stands in the middle of the tile over a blurred copy of itself (the same file) instead of a cropped cover. Upcoming lessons are muted, no longer fully grey. On narrow screens the tile is upright and shows the whole cover, with the number badge in the same corner.
+
 ## [3.7.0]
 
 ### Added

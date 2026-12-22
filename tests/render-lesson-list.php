@@ -76,7 +76,7 @@ check('labelled text is plain and decoded', LessonListBlock::labelled($lesson('S
 $html = $block->render(['category' => '92', 'layout' => 'side']);
 check('category ID becomes cat', WP_Query::$last['cat'] === 92 && ! isset(WP_Query::$last['category_name']));
 check('only published posts by default', WP_Query::$last['post_status'] === 'publish' && strpos($html, 'Žmogaus Sūnus') === false);
-check('side: only the stylesheet is enqueued', $GLOBALS['enqueued'] === ['alps-gb-lesson-list']);
+check('side: the stylesheet and, for its videos, the view script are enqueued', array_values(array_unique($GLOBALS['enqueued'])) === ['alps-gb-lesson-list', 'alps-gb-lesson-list-view']);
 check('side: dark introduction card first, title without "Įžanga –"', strpos($html, 'alps-ll__intro u-theme--border-color--dark--left">') < strpos($html, 'alps-ll__list') && strpos($html, '>Didžiosios apokaliptinės pranašystės</a></h2>') !== false && strpos($html, '<h2 class="alps-ll__title">') !== false && strpos($html, '<h3') === false);
 check('introduction text from its first long paragraph', strpos($html, 'Šiais metais sulaukėme ypatingos sukakties.') !== false);
 check('lessons sorted by number', strpos($html, 'Apokaliptinių pranašysčių aiškinimas') < strpos($html, 'Danieliaus 2 ir Danieliaus 7'));
@@ -86,17 +86,17 @@ check('readings without the final full stop', strpos($html, '<span>Skaitiniai:</
 check('verse escaped once', strpos($html, '„Paslapties &amp; apie“ (Dan 2, 27–28)') !== false && strpos($html, '<em>') === false);
 check('screen readers hear the lesson number', strpos($html, '<span class="alps-ll__sr">1 pamoka: </span>') !== false);
 check('password-protected lesson shows no readings', strpos($html, '</span> Slapta') === false && strpos($html, 'Slaptažodis</a>') !== false);
-check('side: one thumbnail per lesson, opening YouTube in a new tab', substr_count($html, 'class="alps-ll__video"') === 2 && strpos($html, '<div class="alps-ll__side"><a class="alps-ll__video" href="https://www.youtube.com/watch?v=39yzViaiTvY" target="_blank" rel="noopener" aria-label="Žiūrėti vaizdo įrašą: Apokaliptinių pranašysčių aiškinimas (YouTube, atsidaro naujame lange)"><img src="https://i.ytimg.com/vi/39yzViaiTvY/mqdefault.jpg"') !== false && strpos($html, 'AAAAAAAAAAA') === false && strpos($html, 'data-alps-ll-video') === false);
+check('side: one thumbnail per lesson, played in the dialog, view script enqueued', substr_count($html, 'class="alps-ll__video"') === 2 && strpos($html, '<div class="alps-ll__side"><a class="alps-ll__video" href="https://www.youtube.com/watch?v=39yzViaiTvY" aria-label="Žiūrėti vaizdo įrašą: Apokaliptinių pranašysčių aiškinimas" data-alps-ll-video="39yzViaiTvY"><img src="https://i.ytimg.com/vi/39yzViaiTvY/mqdefault.jpg"') !== false && strpos($html, 'AAAAAAAAAAA') === false && strpos($html, 'data-alps-ll-inline') === false && in_array('alps-gb-lesson-list-view', $GLOBALS['enqueued'], true));
 check('lesson 2 shows its first video only', strpos($html, 'BBBBBBBBBBB') !== false && strpos($html, 'CCCCCCCCCCC') === false);
 
 // Hero layout (the default).
 $GLOBALS['enqueued'] = [];
 $html = $block->render([]);
 check('hero is this week\'s lesson', strpos($html, '<section class="alps-ll__hero u-theme--background-color--dark has-video"><div class="alps-ll__hero-text"><p class="alps-ll__eyebrow">Šią savaitę · 1 pamoka</p>') === 0 + strpos($html, '<section') && strpos($html, '<section') < strpos($html, 'alps-ll__intro'));
-check('hero video plays in place, HD thumbnail, view script enqueued', strpos($html, 'data-alps-ll-video="39yzViaiTvY"') !== false && strpos($html, '39yzViaiTvY/maxresdefault.jpg') !== false && in_array('alps-gb-lesson-list-view', $GLOBALS['enqueued'], true));
+check('hero video plays in place, HD thumbnail, view script enqueued', strpos($html, 'data-alps-ll-video="39yzViaiTvY" data-alps-ll-inline>') !== false && substr_count($html, 'data-alps-ll-inline') === 1 && strpos($html, '39yzViaiTvY/maxresdefault.jpg') !== false && in_array('alps-gb-lesson-list-view', $GLOBALS['enqueued'], true));
 check('hero shows the whole verse and a read button', strpos($html, '<a class="alps-ll__button" href="https://example.test/?p=11"') !== false);
 check('introduction becomes a light card under the hero', strpos($html, 'alps-ll__intro u-theme--border-color--dark--left alps-ll__intro--compact') !== false && strpos($html, 'Šiais metais') === false);
-check('rows under the hero: video chip, no verse', substr_count($html, 'class="alps-ll__chip"') === 2 && substr_count($html, 'alps-ll__verse') === 1 && strpos($html, 'is-hero') !== false);
+check('rows under the hero: video chip playing in the dialog, no verse', preg_match_all('~class="alps-ll__chip"[^>]* data-alps-ll-video="[\w-]{11}">~', $html) === 2 && substr_count($html, 'class="alps-ll__chip"') === 2 && substr_count($html, 'alps-ll__verse') === 1 && strpos($html, 'is-hero') !== false);
 $GLOBALS['today'] = '2026-12-21';
 $html = $block->render([]);
 check('before the quarter the hero is the next lesson', strpos($html, 'Kita pamoka · 1 pamoka') !== false);
@@ -114,7 +114,7 @@ check('media: no featured image, cover falls back to the number on the theme col
 $GLOBALS['pageId'] = 5648;
 $GLOBALS['pageThumb'] = 5647;
 $html = $block->render(['layout' => 'media', 'showUpcoming' => true]);
-check('media: without a video the cover with the number badge, escaped, rows marked', substr_count($html, 'alps-ll__tile alps-ll__tile--cover') === 2 && strpos($html, '<img class="alps-ll__tile-img" src="https://example.test/cover-5647-medium_large.jpg?a=1&amp;b=2" alt="" loading="lazy"') !== false && strpos($html, '<div class="alps-ll__tile alps-ll__tile--cover"><img class="alps-ll__tile-img" src="https://example.test/cover-5647-medium_large.jpg?a=1&amp;b=2" alt="" loading="lazy" decoding="async"><span class="alps-ll__tile-num" aria-hidden="true">3</span></div>') !== false && strpos($html, '<small>') === false && substr_count($html, ' no-video') === 2 && strpos($html, 'alps-ll__tile u-theme') === false);
+check('media: without a video the cover with the number badge, escaped, rows marked', substr_count($html, 'alps-ll__tile alps-ll__tile--cover') === 2 && strpos($html, '<img class="alps-ll__tile-img" src="https://example.test/cover-5647-medium_large.jpg?a=1&amp;b=2" alt="" loading="lazy"') !== false && strpos($html, '<div class="alps-ll__tile alps-ll__tile--cover"><img class="alps-ll__tile-blur" src="https://example.test/cover-5647-medium_large.jpg?a=1&amp;b=2" alt="" loading="lazy" decoding="async"><img class="alps-ll__tile-img" src="https://example.test/cover-5647-medium_large.jpg?a=1&amp;b=2" alt="" loading="lazy" decoding="async"><span class="alps-ll__tile-num" aria-hidden="true">3</span></div>') !== false && strpos($html, '<small>') === false && substr_count($html, ' no-video') === 2 && strpos($html, 'alps-ll__tile u-theme') === false);
 $html = $block->render(['layout' => 'media', 'showUpcoming' => true, 'placeholder' => 'color']);
 check('media placeholder "color": number tiles, no cover', strpos($html, 'alps-ll__tile--cover') === false && strpos($html, 'alps-ll__tile-img') === false && substr_count($html, '<div class="alps-ll__tile') === 4);
 $html = $block->render(['layout' => 'media', 'showUpcoming' => true, 'placeholder' => 'none']);
