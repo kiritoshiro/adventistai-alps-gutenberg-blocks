@@ -66,6 +66,8 @@ assert.equal(player.child.referrerPolicy, 'strict-origin-when-cross-origin');
 // Lesson list front end: the hero video plays in place, with a referrer (YouTube error 153).
 const llView = fs.readFileSync(path.join(root, 'dist/lesson-list.js'), 'utf8');
 assert(llView.length < 2500 && llView.includes('showModal') && llView.includes('youtube-nocookie.com/embed/') && llView.includes('strict-origin-when-cross-origin'), `Lesson list player is youtube-nocookie with a referrer (JS ${llView.length} B)`);
+// The workflows run only this file, so the player's behaviour test runs from here.
+require('./lesson-list-view.cjs');
 // Exercise the real editor function: opening does not mutate saved content and
 // controls update only their attributes. The server preview receives the settings.
 const bookDefaults = Object.fromEntries(Object.entries(books.attributes).map(([key, value]) => [key, value.default]));
@@ -297,6 +299,3 @@ for (const file of ['dist/youtube-channel.css', 'dist/podcast-season.css']) {
   assert(!/#1e3a8a|30,\s*58,\s*138/i.test(text) && text.includes('#2f557f'), file + ' uses Denim');
 }
 console.log(`PASS: Vienas balsas editor controls, CSS (${vienasCss.length} B) and packaged assets; Denim in YouTube and podcast styles.`);
-
-// The workflows run only this file, so the player's behaviour test runs from here.
-require('./lesson-list-view.cjs');
