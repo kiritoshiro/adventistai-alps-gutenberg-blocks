@@ -51,6 +51,7 @@ class LessonVideos
     public function check($postIds)
     {
         $changed = 0;
+        $answers = true;
         foreach ((array) $postIds as $postId) {
             $post = get_post($postId);
             $id = $post ? LessonListBlock::video($post->post_content) : '';
@@ -58,9 +59,15 @@ class LessonVideos
                 continue;
             }
             $known = self::known($postId, $id);
-            $code = (int) wp_remote_retrieve_response_code(wp_remote_head('https://i.ytimg.com/vi/' . $id . '/mqdefault.jpg', ['timeout' => 5]));
+            if (($known['until'] ?? 0) > time()) {
+                continue; // Another check, of this lesson alone or of its quarter, was first.
+            }
+            $code = ! $answers ? 0 : (int) wp_remote_retrieve_response_code(wp_remote_head('https://i.ytimg.com/vi/' . $id . '/mqdefault.jpg', ['timeout' => 5]));
             if (! in_array($code, [200, 404], true)) {
-                break; // YouTube does not answer: keep what is known, the next page view schedules it again.
+                // YouTube does not answer: ask no more now, keep what is known and try again in 10 minutes.
+                $answers = false;
+                update_post_meta($postId, self::META, ['video' => $id, 'public' => $known['public'] ?? true, 'until' => time() + 10 * MINUTE_IN_SECONDS]);
+                continue;
             }
             update_post_meta($postId, self::META, ['video' => $id, 'public' => 200 === $code, 'until' => time() + 12 * HOUR_IN_SECONDS]);
             if ((200 === $code) !== ($known['public'] ?? true)) {

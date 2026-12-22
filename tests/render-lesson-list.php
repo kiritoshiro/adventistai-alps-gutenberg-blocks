@@ -3,6 +3,7 @@
 define('ABSPATH', __DIR__ . '/');
 define('ALPS_GUTENBERG_VERSION', 'test');
 define('HOUR_IN_SECONDS', 3600);
+define('MINUTE_IN_SECONDS', 60);
 $GLOBALS['meta'] = $GLOBALS['cron'] = $GLOBALS['asked'] = $GLOBALS['fired'] = [];
 function get_post_meta($id, $key, $single) { return $GLOBALS['meta'][$id][$key] ?? ''; }
 function update_post_meta($id, $key, $value) { $GLOBALS['meta'][$id][$key] = $value; }
@@ -178,6 +179,9 @@ check('videos: a page view asks YouTube nothing, it schedules one check of the p
 $GLOBALS['codes'] = ['BBBBBBBBBBB' => 404];
 $videos->check([11, 12]);
 $html3 = $media();
+$videos->check([11]);
+$videos->check([12]);
+check('videos: a check of one lesson after its quarter asks nothing again', $GLOBALS['asked'] === ['39yzViaiTvY', 'BBBBBBBBBBB']);
 check('videos: a private one is not shown, the lesson looks like one without a video', strpos($html3, 'BBBBBBBBBBB') === false && strpos($html3, '39yzViaiTvY') !== false && substr_count($html3, 'no-video') === 2);
 check('videos: the change purges the quarter once', $GLOBALS['fired'] === [['alps_gb_lesson_changed', 12]]);
 $expire();
@@ -185,13 +189,16 @@ $media();
 check('videos: checked again after 12 hours', $GLOBALS['cron'] === [['alps_gb_check_lesson_videos', [[11, 12]]]]);
 $GLOBALS['codes'] = ['39yzViaiTvY' => 0];
 $videos->check([11, 12]);
+$videos->check([12]);
 check('videos: without an answer it stops, and what is known stays', $GLOBALS['asked'] === ['39yzViaiTvY'] && $GLOBALS['fired'] === [] && $media() === $html3);
+check('videos: the next try is in 10 minutes', abs($GLOBALS['meta'][12]['_alps_gb_video']['until'] - time() - 600) < 5 && count($GLOBALS['cron']) === 1);
 $expire();
 $GLOBALS['codes'] = ['BBBBBBBBBBB' => 404];
 $videos->check([11, 12]);
 check('videos: the same answers purge nothing', $GLOBALS['fired'] === [] && count($GLOBALS['asked']) === 2);
 $media();
 check('videos: and are not checked again at once', $GLOBALS['cron'] === []);
+$expire();
 $GLOBALS['codes'] = [];
 $videos->check([11, 12]);
 check('videos: one made public again appears', strpos($media(), 'BBBBBBBBBBB') !== false && $GLOBALS['fired'] === [['alps_gb_lesson_changed', 12]]);
