@@ -16,7 +16,7 @@ class LessonCache
     const WARM = 'alps_gb_warm_lessons';
     const CHANGED = 'alps_gb_lesson_changed';
 
-    /** Post ID => its [category, quarter page] pairs before this request changed it. */
+    /** Before this request changed it: lesson ID => its [category, quarter page] pairs, page ID => whether it was a quarter page. */
     private static $before = [];
 
     public function init()
@@ -25,15 +25,21 @@ class LessonCache
         add_filter('cloudflare_purge_by_url', [$this, 'purge'], 10, 2);
         add_action(self::WARM, [$this, 'warm']);
         add_action('pre_post_update', [$this, 'remember']);
+        add_action('before_delete_post', [$this, 'remember']);
         add_action('set_object_terms', [$this, 'moved'], 10, 6);
     }
 
     public function remember($postId)
     {
         $post = get_post($postId);
-        if ($post && 'post' === $post->post_type && ! isset(self::$before[$post->ID])) {
-            self::$before[$post->ID] = LessonNavBlock::uses($post);
+        if ($post && in_array($post->post_type, ['post', 'page'], true) && ! isset(self::$before[$post->ID])) {
+            self::$before[$post->ID] = 'page' === $post->post_type ? self::isQuarter($post) : LessonNavBlock::uses($post);
         }
+    }
+
+    private static function isQuarter($page)
+    {
+        return null !== LessonNavBlock::quarter(wp_strip_all_tags(get_the_title($page)));
     }
 
     /**
@@ -84,7 +90,7 @@ class LessonCache
     private static function related($post)
     {
         $pages = [];
-        if ('page' === $post->post_type && LessonNavBlock::quarter(wp_strip_all_tags(get_the_title($post)))) {
+        if ('page' === $post->post_type && (! empty(self::$before[$post->ID]) || self::isQuarter($post))) {
             // The quarter pages that list all quarters.
             $pages = array_filter(self::posts(['post_type' => 'page', 'posts_per_page' => -1]), function ($page) {
                 return has_block('alps-gutenberg-blocks/lesson-nav', $page);
@@ -106,7 +112,8 @@ class LessonCache
     public function warm($urls)
     {
         foreach ((array) $urls as $url) {
-            if (200 !== wp_remote_retrieve_response_code(wp_remote_get($url, ['timeout' => 10]))) {
+            $code = (int) wp_remote_retrieve_response_code(wp_remote_get($url, ['timeout' => 10]));
+            if (! $code || $code >= 500) {
                 return; // The site is down or failing: do not hold WP-Cron.
             }
         }

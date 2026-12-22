@@ -78,6 +78,12 @@ $cache->moved(4, [93], [93], 'category', false, [92]);
 $cache->moved(3, [93], [93], 'category', false, [92]);
 check('nothing for the same category, tags, other or scheduled posts', count($GLOBALS['fired']) === 1);
 
+$cache->remember(6);
+get_post(6)->post_title = 'Archyvas';
+check('a page that stops being a quarter page is purged from the lists', $purge(6) === $u(5));
+$cache->remember(8);
+check('any other page still adds nothing', $purge(8) === []);
+
 $cache->warm($u(1, 2));
 check('loads every address', $GLOBALS['got'] === $u(1, 2));
 $GLOBALS['code'] = 503;
