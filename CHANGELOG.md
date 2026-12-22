@@ -3,6 +3,11 @@ A record of the changes made to `ALPS Gutenberg Blocks`.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.10.1]
+
+### Fixed
+- YouTube Channel Videos played the next video in the list instead of the chosen one: YouTube's player now opens the first video of the `playlist` parameter, so the chosen video is listed first.
+
 ## [3.10.0]
 
 ### Added
