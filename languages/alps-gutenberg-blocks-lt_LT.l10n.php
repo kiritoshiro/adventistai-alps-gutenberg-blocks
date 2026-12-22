@@ -31,6 +31,7 @@ return [
 		'Settings → Media'                                                     => 'Nustatymai → Medija',
 		'the WPY_YOUTUBE_API_KEY constant in wp-config.php'                    => 'konstanta WPY_YOUTUBE_API_KEY faile wp-config.php',
 		'the WP YouTube plugin settings'                                       => 'WP YouTube įskiepio nustatymai',
+		'the YouTube Embed Plus plugin settings'                                       => 'YouTube Embed Plus įskiepio nustatymai',
 		'key …%1$s from %2$s'                                                  => 'raktas …%1$s, nustatytas: %2$s',
 		'YouTube did not respond'                                              => 'YouTube neatsakė',
 		'channel not found'                                                    => 'kanalas nerastas',

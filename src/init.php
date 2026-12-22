@@ -55,6 +55,7 @@ function alps_gutenberg_blocks_init()
     (new \ALPS\Gutenberg\Blocks\PodcastSeasonBlock())->init();
     (new \ALPS\Gutenberg\Blocks\VienasBalsasBlock())->init();
     (new \ALPS\Gutenberg\Blocks\LessonListBlock())->init();
+    (new \ALPS\Gutenberg\Blocks\LessonVideos())->init();
     (new \ALPS\Gutenberg\Blocks\LessonNavBlock())->init();
     (new \ALPS\Gutenberg\Blocks\LessonCache())->init();
 }

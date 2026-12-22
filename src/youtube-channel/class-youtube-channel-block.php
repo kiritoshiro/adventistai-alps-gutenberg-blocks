@@ -93,17 +93,20 @@ class YouTubeChannelBlock
     /**
      * The key in use and where it comes from: the ALPS_YOUTUBE_API_KEY
      * constant, this plugin's setting, then the WP YouTube plugin's constant
-     * and setting. ['', ''] when none is valid.
+     * and setting, then the YouTube Embed Plus plugin's setting. ['', ''] when
+     * none is valid.
      *
      * @return array [key, source]
      */
     public static function keySource()
     {
+        $embedPlus = get_option('youtubeprefs_alloptions', []);
         $keys = [
             [defined('ALPS_YOUTUBE_API_KEY') ? constant('ALPS_YOUTUBE_API_KEY') : '', __('the ALPS_YOUTUBE_API_KEY constant in wp-config.php', 'alps-gutenberg-blocks')],
             [get_option(self::OPTION, ''), __('Settings → Media', 'alps-gutenberg-blocks')],
             [defined('WPY_YOUTUBE_API_KEY') ? constant('WPY_YOUTUBE_API_KEY') : '', __('the WPY_YOUTUBE_API_KEY constant in wp-config.php', 'alps-gutenberg-blocks')],
             [get_option('wpy_youtube_api_key', ''), __('the WP YouTube plugin settings', 'alps-gutenberg-blocks')],
+            [is_array($embedPlus) ? $embedPlus['apikey'] ?? '' : '', __('the YouTube Embed Plus plugin settings', 'alps-gutenberg-blocks')],
         ];
         foreach ($keys as $entry) {
             if (is_string($entry[0]) && preg_match('/^[A-Za-z0-9_-]{20,128}$/D', $entry[0])) {

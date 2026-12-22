@@ -372,7 +372,7 @@ class LessonListBlock
         foreach ($showVideos ? $lessons : [] as $lesson) {
             $videos[$lesson['id']] = $lesson['upcoming'] ? '' : self::video($lesson['content']);
         }
-        $videos = array_intersect($videos, LessonVideos::watchable($videos));
+        $videos = LessonVideos::watchable($videos);
         $video = function ($lesson) use ($videos) {
             return $videos[$lesson['id']] ?? '';
         };

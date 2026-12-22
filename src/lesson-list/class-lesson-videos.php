@@ -8,54 +8,67 @@ if (! defined('ABSPATH')) {
 /**
  * Which lesson videos can be watched. YouTube's image server has no thumbnail
  * for a private or deleted video (404), so those are not shown; an unlisted one
- * has it. The answers are kept for 12 hours, so a video made public again
- * appears by itself.
+ * has it. WP-Cron asks, never the page view, and keeps the answer in the
+ * lesson's post meta. Until the first answer a video is shown.
  */
 class LessonVideos
 {
-    const OPTION = 'alps_gb_lesson_videos';
+    const META = '_alps_gb_video';
+    const CHECK = 'alps_gb_check_lesson_videos';
 
-    /** The given video IDs that can be watched; all new ones are asked about at once. */
-    public static function watchable($ids)
+    public function init()
     {
-        $ids = array_values(array_unique(array_filter($ids)));
-        $known = get_option(self::OPTION);
-        $known = is_array($known) ? $known : [];
-        $now = time();
-        $ask = array_filter($ids, function ($id) use ($known, $now) {
-            return ($known[$id][1] ?? 0) <= $now;
-        });
-        if ($ask) {
-            foreach (static::codes($ask) as $id => $code) {
-                $answered = in_array($code, [200, 404], true);
-                // Without an answer the last one stays, or the video is shown, and it is asked again soon.
-                $known[$id] = [$answered ? 200 === $code : $known[$id][0] ?? true, $now + ($answered ? 12 * HOUR_IN_SECONDS : 10 * MINUTE_IN_SECONDS)];
-            }
-            update_option(self::OPTION, array_filter($known, function ($video) use ($now) {
-                return $video[1] > $now - 30 * DAY_IN_SECONDS; // Forget videos no longer in use.
-            }), false);
-        }
-        return array_values(array_filter($ids, function ($id) use ($known) {
-            return $known[$id][0];
-        }));
+        add_action(self::CHECK, [$this, 'check']);
     }
 
-    /** Video ID => HTTP status of its thumbnail, 0 without an answer. */
-    protected static function codes($ids)
+    /** From [lesson ID => video ID], those that can be watched; schedules a check of the ones last checked over 12 hours ago. */
+    public static function watchable($videos)
     {
-        $requests = [];
-        foreach ($ids as $id) {
-            $requests[$id] = ['url' => 'https://i.ytimg.com/vi/' . $id . '/mqdefault.jpg', 'type' => 'HEAD'];
+        $videos = array_filter($videos);
+        $due = [];
+        foreach ($videos as $postId => $id) {
+            $known = self::known($postId, $id);
+            if (($known['until'] ?? 0) <= time()) {
+                $due[] = $postId;
+            }
+            if (! ($known['public'] ?? true)) {
+                unset($videos[$postId]);
+            }
         }
-        try {
-            $answers = \WpOrg\Requests\Requests::request_multiple($requests, ['timeout' => 3, 'connect_timeout' => 3, 'verify' => ABSPATH . WPINC . '/certificates/ca-bundle.crt']);
-        } catch (\Throwable $e) {
-            $answers = [];
+        if ($due && ! wp_next_scheduled(self::CHECK, [$due])) {
+            wp_schedule_single_event(time(), self::CHECK, [$due]);
         }
-        $codes = [];
-        foreach ($ids as $id) {
-            $codes[$id] = (int) ($answers[$id]->status_code ?? 0);
+        return $videos;
+    }
+
+    private static function known($postId, $id)
+    {
+        $known = get_post_meta($postId, self::META, true);
+        return is_array($known) && ($known['video'] ?? '') === $id ? $known : [];
+    }
+
+    /** Checks the videos of the given lessons, which are of one quarter. */
+    public function check($postIds)
+    {
+        $changed = 0;
+        foreach ((array) $postIds as $postId) {
+            $post = get_post($postId);
+            $id = $post ? LessonListBlock::video($post->post_content) : '';
+            if ('' === $id) {
+                continue;
+            }
+            $known = self::known($postId, $id);
+            $code = (int) wp_remote_retrieve_response_code(wp_remote_head('https://i.ytimg.com/vi/' . $id . '/mqdefault.jpg', ['timeout' => 5]));
+            if (! in_array($code, [200, 404], true)) {
+                break; // YouTube does not answer: keep what is known, the next page view schedules it again.
+            }
+            update_post_meta($postId, self::META, ['video' => $id, 'public' => 200 === $code, 'until' => time() + 12 * HOUR_IN_SECONDS]);
+            if ((200 === $code) !== ($known['public'] ?? true)) {
+                $changed = $postId;
+            }
         }
-        return $codes;
+        if ($changed) {
+            do_action(LessonCache::CHANGED, $changed); // Purges the whole quarter from Cloudflare.
+        }
     }
 }

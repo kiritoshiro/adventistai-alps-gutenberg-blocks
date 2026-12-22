@@ -3,12 +3,11 @@
 define('ABSPATH', __DIR__ . '/');
 define('ALPS_GUTENBERG_VERSION', 'test');
 define('HOUR_IN_SECONDS', 3600);
-define('MINUTE_IN_SECONDS', 60);
-define('DAY_IN_SECONDS', 86400);
-define('WPINC', 'wp-includes');
-function get_option($name) { return $GLOBALS['options'][$name] ?? false; }
-function update_option($name, $value, $autoload) { $GLOBALS['options'][$name] = $value; $GLOBALS['saves'] = ($GLOBALS['saves'] ?? 0) + 1; }
-eval('namespace WpOrg\\Requests; class Requests { static function request_multiple($r, $o) { $GLOBALS["asked"][] = array_keys($r); if (!empty($GLOBALS["offline"])) { throw new \\Exception("offline"); } return array_map(function ($q) { preg_match("~vi/(.{11})/~", $q["url"], $m); return (object) ["status_code" => $GLOBALS["codes"][$m[1]] ?? 200]; }, $r); } }');
+$GLOBALS['meta'] = $GLOBALS['cron'] = $GLOBALS['asked'] = $GLOBALS['fired'] = [];
+function get_post_meta($id, $key, $single) { return $GLOBALS['meta'][$id][$key] ?? ''; }
+function update_post_meta($id, $key, $value) { $GLOBALS['meta'][$id][$key] = $value; }
+function wp_next_scheduled($hook, $args) { return in_array([$hook, $args], $GLOBALS['cron'], true); }
+function wp_schedule_single_event($time, $hook, $args) { $GLOBALS['cron'][] = [$hook, $args]; }
 $GLOBALS['enqueued'] = [];
 $GLOBALS['queries'] = 0;
 function wp_register_style($h, $url, $deps, $v) { $GLOBALS['registeredStyle'] = [$h, $url]; }
@@ -111,11 +110,9 @@ check('video: a thumbnail for the large player, with the list\'s style and scrip
 check('video: another video, another site or an empty embed stays', $embed('https://youtu.be/BBBBBBBBBBB') === '<figure>iframe</figure>' && $embed('https://vimeo.com/1') === '<figure>iframe</figure>' && $embed('') === '<figure>iframe</figure>' && $embed(null) === '<figure>iframe</figure>');
 check('video: rendering the content again gives the same thumbnail', $embed('https://youtu.be/AAAAAAAAAAA') === $html);
 check('video: an embed saved through the REST API without HTML shows too', $GLOBALS['filters']['render_block_core/embed']('', ['attrs' => ['url' => 'https://youtu.be/AAAAAAAAAAA']]) === $html);
-$remembered = $GLOBALS['options'];
-$GLOBALS['options'] = [];
-$GLOBALS['codes'] = ['AAAAAAAAAAA' => 404];
+$GLOBALS['meta'][11]['_alps_gb_video'] = ['video' => 'AAAAAAAAAAA', 'public' => false, 'until' => time() + 99];
 check('video: a private or deleted one is not shown', $embed('https://youtu.be/AAAAAAAAAAA') === '');
-$GLOBALS['options'] = $remembered;
+$GLOBALS['meta'] = [];
 $GLOBALS['post']->post_password = 'pw';
 check('video: a protected post gets no video link', $embed('https://youtu.be/AAAAAAAAAAA') === '<figure>iframe</figure>');
 $GLOBALS['post']->post_password = '';

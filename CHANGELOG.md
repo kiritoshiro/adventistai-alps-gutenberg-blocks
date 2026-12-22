@@ -6,7 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 ## [3.11.0]
 
 ### Added
-- Pamokų sąrašas and the lesson posts do not show private or deleted YouTube videos: such a lesson looks like one without a video. Checked on YouTube's image server when the page is rendered, all videos of a quarter at once; the answers are kept for 12 hours, so a video made public again appears by itself.
+- Pamokų sąrašas and the lesson posts do not show private or deleted YouTube videos: such a lesson looks like one without a video. WP-Cron checks them on YouTube's image server at most every 12 hours and, when something changed, purges the quarter from Cloudflare, so a video made public again appears by itself.
+- YouTube Channel Videos uses the API key of the YouTube Embed Plus plugin when it has no key of its own.
+- YouTube Channel Videos fits a narrow column: smaller paddings and one video in view instead of three.
 
 ### Fixed
 - Pamokų sąrašas showed no week (and could not mark this week's lesson) for about half of the longer lessons: the text was cut at 3000 bytes, which could fall inside a Lithuanian letter.
