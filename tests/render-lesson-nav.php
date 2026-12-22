@@ -103,10 +103,11 @@ check('video: posts without this block keep the embed', $embed('https://youtu.be
 // All quarters, for the quarter pages.
 $q = function ($t) { return ALPS\Gutenberg\Blocks\LessonNavBlock::quarter($t); };
 check('quarters: the title forms on the site', $q('Pranašystės dovana (2026/IV)') === ['Pranašystės dovana', 2026, 4] && $q('1 ir 2 laiškas korintiečiams (2026-03)') === ['1 ir 2 laiškas korintiečiams', 2026, 3] && $q('Išėjimas 2025/III') === ['Išėjimas', 2025, 3] && $q('Slapukų politika') === null && $q('Istorija 2025') === null);
+check('quarters: a broken or missing title is not a quarter', ! array_filter(array_map($q, ['Tema (2026/IV', 'Tema 2026/IV)', '(2026-03)', '2026/IV', 'Tema (2026/V)', 'Tema (2026-13)'])));
 $lessons = $GLOBALS['posts'];
 $GLOBALS['posts'] = [post(1, 'Slapukų politika'), post(2, 'Senas (2024/I)'), post(3, 'Pirmas (2026/I)'), post(4, 'Ketvirtas <b> (2026/IV)'), post(5, 'Naujas (2027/I)'), post(6, 'Vidurinis (2025/II)')];
 $html = $at(4, ['layout' => 'quarters']);
-check('quarters: published pages only', WP_Query::$last['post_type'] === 'page' && WP_Query::$last['post_status'] === 'publish');
+check('quarters: all published pages', WP_Query::$last['post_type'] === 'page' && WP_Query::$last['post_status'] === 'publish' && WP_Query::$last['posts_per_page'] === -1);
 check('quarters: newest first, other pages left out', preg_match('/2027 m\..*\?p=5".*2026 m\..*\?p=4".*\?p=3".*2025 m\..*\?p=6".*2024 m\..*\?p=2"/s', $html) === 1 && strpos($html, '?p=1"') === false);
 check('quarters: this one is marked, its year and the newest are open', substr_count($html, 'aria-current="page"') === 1 && strpos($html, 'is-here"><a class="alps-ln__row-link" href="https://example.test/?p=4"') !== false && substr_count($html, '" open>') === 2 && preg_match('/ open><summary>2027 m\..* open><summary>2026 m\./s', $html) === 1 && strpos($html, '>2026 m. IV ketvirtis</p>') !== false);
 check('quarters: an older page opens its own year too', preg_match('/ open><summary>2024 m\./', $at(2, ['layout' => 'quarters'])) === 1);

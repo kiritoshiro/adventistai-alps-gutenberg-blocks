@@ -24,7 +24,7 @@ class LessonNavBlock
     /**
      * In a post with this block, the lesson's own YouTube embed becomes a
      * thumbnail that opens the lesson list's large player; the embed itself is
-     * a small player in the side column. Other videos stay as they are.
+     * a small player at the top of the text. Other videos stay as they are.
      * It depends only on the post, with no "already shown" flag: the content can
      * be rendered more than once per request (excerpts, SEO plugins), and a flag
      * would leave the visible copy without the thumbnail.
@@ -121,7 +121,7 @@ class LessonNavBlock
      */
     public static function quarter($title)
     {
-        if (! preg_match('~^(.+?)\s*\(?(20\d\d)\s*[/-]\s*(IV|I{1,3}|0?[1-4])\)?$~u', trim($title), $m)) {
+        if (! preg_match('~^(.*\S)(?|\s*\((20\d\d)\s*[/-]\s*(IV|I{1,3}|0?[1-4])\)|\s+(20\d\d)\s*[/-]\s*(IV|I{1,3}|0?[1-4]))$~u', trim($title), $m)) {
             return null;
         }
         $roman = array_search($m[3], self::ROMAN, true);
@@ -137,7 +137,7 @@ class LessonNavBlock
         $query = new \WP_Query([
             'post_type' => 'page',
             'post_status' => 'publish',
-            'posts_per_page' => 200,
+            'posts_per_page' => -1,
             'orderby' => 'date',
             'order' => 'DESC',
             'no_found_rows' => true,
