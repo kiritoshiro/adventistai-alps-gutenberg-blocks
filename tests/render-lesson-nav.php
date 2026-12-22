@@ -33,7 +33,7 @@ function is_wp_error($t) { return false; }
 function get_post_status($id) { return 5648 === $id ? 'publish' : 'draft'; }
 function get_the_title($p) { return is_object($p) ? $p->post_title : 'Didžiosios pranašystės (2027/I)'; }
 function get_permalink($p) { return 'https://example.test/?p=' . (is_object($p) ? $p->ID : $p); }
-function post_password_required($p) { return false; }
+function post_password_required($p) { return '' !== $p->post_password; }
 class WP_Query { public $posts; public static $last; public function __construct($args) { self::$last = $args; ++$GLOBALS['queries']; $this->posts = $GLOBALS['posts']; } }
 function post($id, $title, $status = 'publish') {
     return (object) ['ID' => $id, 'post_title' => $title, 'post_date' => '2026-12-19 08:00:00', 'post_content' => '<p><strong>Sausio 2–8 d.</strong></p>', 'post_status' => $status, 'post_password' => ''];
@@ -85,6 +85,11 @@ $GLOBALS['enqueued'] = [];
 $html = $embed('https://www.youtube.com/watch?v=AAAAAAAAAAA&t=5');
 check('video: a thumbnail for the large player, with the list\'s style and script', strpos($html, '<div class="alps-ll alps-ll--single"><a class="alps-ll__video" href="https://www.youtube.com/watch?v=AAAAAAAAAAA" aria-label="Žiūrėti vaizdo įrašą: Pirma" data-alps-ll-video="AAAAAAAAAAA">') === 0 && strpos($html, 'iframe') === false && ! array_diff(['alps-gb-lesson-list', 'alps-gb-lesson-list-view'], $GLOBALS['enqueued']));
 check('video: another video, another site or an empty embed stays', $embed('https://youtu.be/BBBBBBBBBBB') === '<figure>iframe</figure>' && $embed('https://vimeo.com/1') === '<figure>iframe</figure>' && $embed('') === '<figure>iframe</figure>' && $embed(null) === '<figure>iframe</figure>');
+check('video: rendering the content again gives the same thumbnail', $embed('https://youtu.be/AAAAAAAAAAA') === $html);
+check('video: an embed saved through the REST API without HTML shows too', $GLOBALS['filters']['render_block_core/embed']('', ['attrs' => ['url' => 'https://youtu.be/AAAAAAAAAAA']]) === $html);
+$GLOBALS['post']->post_password = 'pw';
+check('video: a protected post gets no video link', $embed('https://youtu.be/AAAAAAAAAAA') === '<figure>iframe</figure>');
+$GLOBALS['post']->post_password = '';
 $GLOBALS['feed'] = true;
 check('video: feeds keep the embed', $embed('https://youtu.be/AAAAAAAAAAA') === '<figure>iframe</figure>');
 $GLOBALS['feed'] = false;

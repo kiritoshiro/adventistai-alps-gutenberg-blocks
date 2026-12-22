@@ -23,7 +23,10 @@ class LessonNavBlock
     /**
      * In a post with this block, the lesson's own YouTube embed becomes a
      * thumbnail that opens the lesson list's large player; the embed itself is
-     * a small player in the side column. Other embeds stay as they are.
+     * a small player in the side column. Other videos stay as they are.
+     * It depends only on the post, with no "already shown" flag: the content can
+     * be rendered more than once per request (excerpts, SEO plugins), and a flag
+     * would leave the visible copy without the thumbnail.
      */
     public function embed($html, $block)
     {
@@ -33,7 +36,7 @@ class LessonNavBlock
             return $html;
         }
         $post = get_post();
-        if (! $post || ! has_block('alps-gutenberg-blocks/lesson-nav', $post) || LessonListBlock::video($post->post_content) !== $id) {
+        if (! $post || post_password_required($post) || ! has_block('alps-gutenberg-blocks/lesson-nav', $post) || LessonListBlock::video($post->post_content) !== $id) {
             return $html;
         }
         wp_enqueue_style(LessonListBlock::HANDLE);
