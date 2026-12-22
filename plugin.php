@@ -2,7 +2,7 @@
 /**
  * Plugin Name: ALPS Gutenberg Blocks
  * Plugin URI: https://github.com/kiritoshiro/adventistai-alps-gutenberg-blocks
- * Description: ALPS Latest Posts, Newspaper Posts, Book Showcase, YouTube Channel Videos, External Posts Aggregator, Podcast Season, Vienas balsas and Pamokų sąrašas blocks.
+ * Description: ALPS Latest Posts, Newspaper Posts, Book Showcase, YouTube Channel Videos, External Posts Aggregator, Podcast Season, Vienas balsas, Pamokų sąrašas and Pamokų navigacija blocks.
  * Author: Seventh-day Adventist Church
  * Author URI: https://adventist.io/themes
  * Version: 3.9.0
