@@ -295,21 +295,50 @@ a.alps-ln__row-link:hover .alps-ln__row-title {
 
 // The ALPS theme stacks Columns up to 1100px and WordPress up to 781px. Columns
 // with the list in one of them stay side by side down to 700px: a narrow side
-// column with the list, the rest for the text.
-$alps-ln-cols: '.text .wp-block-columns:not(.is-not-stacked-on-mobile):has(> .wp-block-column > .alps-ln--list)';
+// column with the video and the list, the rest for the text. What follows the list
+// (the support banner) goes under the whole lesson, as it does on a phone.
+$alps-ln-side: ':has(> .alps-ln--list:first-child, > .alps-ll--single:first-child + .alps-ln--list)';
+$alps-ln-cols: '.text .wp-block-columns:not(.is-not-stacked-on-mobile):has(> .wp-block-column > .alps-ln--list:first-child, > .wp-block-column > .alps-ll--single:first-child + .alps-ln--list)';
+
+@media (max-width: 1100px) {
+	#{$alps-ln-cols} > .wp-block-column > .alps-ln--list ~ * {
+		width: 100%;
+		max-width: 360px;
+		margin: 32px auto 0 !important;
+	}
+}
 
 @media (min-width: 700px) and (max-width: 1100px) {
 	#{$alps-ln-cols} {
-		flex-wrap: nowrap !important;
-		gap: 24px;
+		display: grid !important;
+		grid-template-columns: minmax(0, 1fr) clamp(190px, 30%, 260px);
+		grid-template-rows: auto 1fr;
+		gap: 0 24px;
 	}
 
 	#{$alps-ln-cols} > .wp-block-column {
-		flex: 1 1 0 !important;
+		grid-column: 1;
+		grid-row: 1 / span 2;
 		min-width: 0;
 	}
 
-	#{$alps-ln-cols} > .wp-block-column:has(> .alps-ln--list) {
-		flex: 0 0 clamp(190px, 30%, 260px) !important;
+	// Its blocks become the grid's own items.
+	#{$alps-ln-cols} > .wp-block-column#{$alps-ln-side} {
+		display: contents !important;
+	}
+
+	#{$alps-ln-cols} > .wp-block-column > .alps-ll--single:first-child {
+		grid-column: 2;
+		grid-row: 1;
+	}
+
+	#{$alps-ln-cols} > .wp-block-column > .alps-ln--list {
+		grid-column: 2;
+		grid-row: 2;
+		align-self: start;
+	}
+
+	#{$alps-ln-cols} > .wp-block-column > .alps-ln--list ~ * {
+		grid-column: 1 / -1;
 	}
 }

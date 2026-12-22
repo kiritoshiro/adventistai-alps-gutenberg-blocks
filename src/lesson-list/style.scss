@@ -443,6 +443,15 @@
 	}
 }
 
+// Verse references made by the Bible plugin (wp-bible) in readings and verses:
+// they look like the text around them and stand above the card's stretched link.
+.alps-ll.alps-ll.alps-ll.alps-ll .bible-ref {
+	position: relative;
+	z-index: 2;
+	font-weight: inherit;
+	text-transform: none;
+}
+
 // One video in a lesson post's side column (Pamokų navigacija).
 .alps-ll--single {
 	--alps-ll-play: 56px;

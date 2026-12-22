@@ -77,7 +77,7 @@ $html = $block->render(['category' => '92', 'layout' => 'side']);
 check('category ID becomes cat', WP_Query::$last['cat'] === 92 && ! isset(WP_Query::$last['category_name']));
 check('only published posts by default', WP_Query::$last['post_status'] === 'publish' && strpos($html, 'Žmogaus Sūnus') === false);
 check('side: the stylesheet and, for its videos, the view script are enqueued', array_values(array_unique($GLOBALS['enqueued'])) === ['alps-gb-lesson-list', 'alps-gb-lesson-list-view']);
-check('side: dark introduction card first, title without "Įžanga –"', strpos($html, 'alps-ll__intro u-theme--border-color--dark--left">') < strpos($html, 'alps-ll__list') && strpos($html, '>Didžiosios apokaliptinės pranašystės</a></h2>') !== false && strpos($html, '<h2 class="alps-ll__title">') !== false && strpos($html, '<h3') === false);
+check('side: dark introduction card first, title without "Įžanga –"', strpos($html, 'alps-ll__intro u-theme--border-color--dark--left">') < strpos($html, 'alps-ll__list') && strpos($html, '>Didžiosios apokaliptinės pranašystės</a></h2>') !== false && strpos($html, '<h2 class="alps-ll__title" data-bible-skip>') !== false && strpos($html, '<h3') === false);
 check('introduction text from its first long paragraph', strpos($html, 'Šiais metais sulaukėme ypatingos sukakties.') !== false);
 check('lessons sorted by number', strpos($html, 'Apokaliptinių pranašysčių aiškinimas') < strpos($html, 'Danieliaus 2 ir Danieliaus 7'));
 check('this week highlighted once', substr_count($html, 'is-current') === 1 && substr_count($html, 'aria-current="date"') === 1 && strpos($html, 'Šią savaitę') !== false);

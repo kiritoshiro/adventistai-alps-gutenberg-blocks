@@ -59,6 +59,7 @@ check('introduction first, then the lessons by number', preg_match('/\?p=10".*\?
 check('this lesson is marked once', substr_count($html, 'aria-current="page"') === 1 && strpos($html, 'is-here"><a class="alps-ln__row-link" href="https://example.test/?p=12" aria-current="page">') !== false);
 check('position without the introduction', strpos($html, '>2 pamoka iš 3</p>') !== false);
 check('an upcoming lesson has no link; its title is escaped', strpos($html, '?p=13') === false && strpos($html, 'Trečia &lt;script&gt;') !== false && strpos($html, '<script') === false);
+check('the Bible plugin leaves the titles alone', strpos($html, '<nav data-bible-skip ') === 0);
 check('no dates', strpos($html, 'Sausio') === false);
 check('without a page: the category name without its number, escaped, no link', strpos($html, '<p class="alps-ln__quarter">Didžiosios &lt;pranašystės&gt;</p>') !== false);
 check('the quarter page is linked', strpos($at(12, ['page' => '5648']), '<a href="https://example.test/?p=5648">Didžiosios pranašystės (2027/I)</a>') !== false);

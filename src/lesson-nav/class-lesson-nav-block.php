@@ -140,7 +140,8 @@ class LessonNavBlock
         $title = self::quarterTitle($page, $category);
         $heading = '' === $title ? '' : ($page ? '<a href="' . esc_url(get_permalink($page)) . '">' . esc_html($title) . '</a>' : esc_html($title));
         $label = 'pager' === $layout ? __('Ankstesnė ir kita pamoka', 'alps-gutenberg-blocks') : __('Ketvirčio pamokos', 'alps-gutenberg-blocks');
-        $out = '<nav ' . get_block_wrapper_attributes(['class' => 'alps-ln alps-ln--' . $layout, 'aria-label' => $label]) . '>';
+        // Titles such as "Danieliaus 8" are links here, not references for the Bible plugin's popup.
+        $out = '<nav data-bible-skip ' . get_block_wrapper_attributes(['class' => 'alps-ln alps-ln--' . $layout, 'aria-label' => $label]) . '>';
 
         if ('pager' === $layout) {
             return ($prev || $next) ? $out . self::step($prev, 'prev', 'alps-ln__step') . self::step($next, 'next', 'alps-ln__step') . '</nav>' : '';
