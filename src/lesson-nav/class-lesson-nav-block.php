@@ -40,6 +40,9 @@ class LessonNavBlock
         if (! $post || post_password_required($post) || ! has_block('alps-gutenberg-blocks/lesson-nav', $post) || LessonListBlock::video($post->post_content) !== $id) {
             return $html;
         }
+        if (! LessonVideos::watchable([$id])) {
+            return ''; // Private or deleted.
+        }
         wp_enqueue_style(LessonListBlock::HANDLE);
         return '<div class="alps-ll alps-ll--single">' . LessonListBlock::videoLink($id, LessonListBlock::splitTitle(get_the_title($post))[1], 'hqdefault', false) . '</div>';
     }

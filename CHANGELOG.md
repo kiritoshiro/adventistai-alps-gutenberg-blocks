@@ -3,7 +3,10 @@ A record of the changes made to `ALPS Gutenberg Blocks`.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [3.10.1]
+## [3.11.0]
+
+### Added
+- Pamokų sąrašas and the lesson posts do not show private or deleted YouTube videos: such a lesson looks like one without a video. Checked on YouTube's image server when the page is rendered, all videos of a quarter at once; the answers are kept for 12 hours, so a video made public again appears by itself.
 
 ### Fixed
 - Pamokų sąrašas showed no week (and could not mark this week's lesson) for about half of the longer lessons: the text was cut at 3000 bytes, which could fall inside a Lithuanian letter.

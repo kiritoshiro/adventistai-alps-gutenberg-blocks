@@ -368,8 +368,13 @@ class LessonListBlock
         if (! $lessons && ! ($showIntro && $intro)) {
             return $output . '<p class="alps-ll__empty">' . esc_html__('Pamokų nerasta.', 'alps-gutenberg-blocks') . '</p></div>';
         }
-        $video = function ($lesson) use ($showVideos) {
-            return $showVideos && ! $lesson['upcoming'] ? self::video($lesson['content']) : '';
+        $videos = [];
+        foreach ($showVideos ? $lessons : [] as $lesson) {
+            $videos[$lesson['id']] = $lesson['upcoming'] ? '' : self::video($lesson['content']);
+        }
+        $videos = array_intersect($videos, LessonVideos::watchable($videos));
+        $video = function ($lesson) use ($videos) {
+            return $videos[$lesson['id']] ?? '';
         };
 
         $heroId = 0;

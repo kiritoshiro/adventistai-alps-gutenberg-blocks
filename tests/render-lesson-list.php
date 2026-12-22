@@ -2,6 +2,13 @@
 // Standalone renderer regressions for the lesson list; real WordPress/editor checks are separate.
 define('ABSPATH', __DIR__ . '/');
 define('ALPS_GUTENBERG_VERSION', 'test');
+define('HOUR_IN_SECONDS', 3600);
+define('MINUTE_IN_SECONDS', 60);
+define('DAY_IN_SECONDS', 86400);
+define('WPINC', 'wp-includes');
+function get_option($name) { return $GLOBALS['options'][$name] ?? false; }
+function update_option($name, $value, $autoload) { $GLOBALS['options'][$name] = $value; $GLOBALS['saves'] = ($GLOBALS['saves'] ?? 0) + 1; }
+eval('namespace WpOrg\\Requests; class Requests { static function request_multiple($r, $o) { $GLOBALS["asked"][] = array_keys($r); if (!empty($GLOBALS["offline"])) { throw new \\Exception("offline"); } return array_map(function ($q) { preg_match("~vi/(.{11})/~", $q["url"], $m); return (object) ["status_code" => $GLOBALS["codes"][$m[1]] ?? 200]; }, $r); } }');
 $GLOBALS['enqueued'] = [];
 $GLOBALS['today'] = '2026-12-28';
 function wp_register_style($h, $url, $deps, $v) { $GLOBALS['registeredStyle'] = [$h, $url]; }
@@ -45,6 +52,7 @@ $GLOBALS['posts'] = [
 ];
 
 require dirname(__DIR__) . '/src/lesson-list/class-lesson-list-block.php';
+require dirname(__DIR__) . '/src/lesson-list/class-lesson-videos.php';
 use ALPS\Gutenberg\Blocks\LessonListBlock;
 $raw = new LessonListBlock();
 // Most checks are about the list, so they get a category unless they set one.
@@ -153,6 +161,29 @@ $html2 = $block->render(['layout' => 'side', 'showVideos' => false]);
 check('videos can be hidden', strpos($html2, 'alps-ll__video') === false);
 check('introduction and verse can be hidden', strpos($html, 'alps-ll__intro') === false && strpos($html, 'alps-ll__verse') === false);
 check('heading escaped', strpos($html, '<h2 class="alps-ll__heading">Pamokos &lt;b&gt;</h2>') !== false);
+
+// Private and deleted videos. The fixture's videos were asked about above, all at once, and remembered.
+$before = count($GLOBALS['asked']);
+check('videos: a page asks about all its videos in one go, and only once', $before === 1 && count($GLOBALS['asked'][0]) === 2);
+check('videos: a scheduled or protected lesson is not asked about', ! in_array('EEEEEEEEEEE', $GLOBALS['asked'][0], true));
+$expire = function () { foreach ($GLOBALS['options']['alps_gb_lesson_videos'] as &$video) { $video[1] = time() - 1; } };
+$expire();
+$GLOBALS['codes'] = ['BBBBBBBBBBB' => 404];
+$html3 = $block->render(['layout' => 'media']);
+check('videos: a private one is not shown, the lesson looks like one without a video', strpos($html3, 'BBBBBBBBBBB') === false && strpos($html3, '39yzViaiTvY') !== false && substr_count($html3, 'no-video') === 2);
+$expire();
+$GLOBALS['offline'] = true;
+check('videos: without an answer the last one stays', $block->render(['layout' => 'media']) === $html3);
+check('videos: and it is asked again within minutes', $GLOBALS['options']['alps_gb_lesson_videos']['BBBBBBBBBBB'][1] <= time() + 600);
+$GLOBALS['options'] = [];
+check('videos: a new one without an answer is shown', strpos($block->render(['layout' => 'media']), 'BBBBBBBBBBB') !== false);
+$expire();
+$GLOBALS['offline'] = false;
+$GLOBALS['codes'] = ['BBBBBBBBBBB' => 429];
+check('videos: another error does not hide one', strpos($block->render(['layout' => 'media']), 'BBBBBBBBBBB') !== false);
+$before = count($GLOBALS['asked']);
+$block->render(['layout' => 'media', 'showVideos' => false]);
+check('videos: hidden videos are not asked about', count($GLOBALS['asked']) === $before);
 
 $GLOBALS['today'] = '2026-12-21';
 check('no highlight outside the quarter', strpos($block->render([]), 'is-current') === false);
