@@ -105,4 +105,5 @@ jobs:
         php tests/render-vienas-balsas.php
         php tests/render-lesson-list.php
         php tests/render-lesson-nav.php
+        php tests/lesson-cache.php
         php tests/updater.php

@@ -55,6 +55,16 @@ class LessonNavBlock
         return $terms ? (string) (int) $terms[0]->term_id : '';
     }
 
+    /** The [category, quarter page] of each navigation block in a post's content. */
+    public static function uses($post)
+    {
+        preg_match_all('~<!-- wp:alps-gutenberg-blocks/lesson-nav (\{.*?\} )?/?-->~s', $post->post_content, $m);
+        return array_values(array_unique(array_map(function ($json) use ($post) {
+            $attributes = json_decode(trim($json), true) ?: [];
+            return [self::category($attributes, $post->ID), absint(is_scalar($attributes['page'] ?? '') ? $attributes['page'] ?? 0 : 0)];
+        }, $m[1]), SORT_REGULAR));
+    }
+
     /** "2027-01 Didžiosios …" → "Didžiosios …" */
     private static function quarterTitle($page, $category)
     {

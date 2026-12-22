@@ -1,0 +1,68 @@
+<?php
+// Standalone checks of the lesson pages' prefetching and purging; the Cloudflare plugin itself is not loaded.
+define('ABSPATH', __DIR__ . '/');
+$GLOBALS['hooks'] = $GLOBALS['cron'] = $GLOBALS['got'] = [];
+function add_action($hook, $fn) { $GLOBALS['hooks'][$hook] = $fn; }
+function add_filter($hook, $fn, $priority, $args) { $GLOBALS['hooks'][$hook] = $fn; $GLOBALS['args'] = $args; }
+function sanitize_text_field($s) { return trim(strip_tags($s)); }
+function wp_strip_all_tags($s) { return trim(strip_tags($s)); }
+function absint($n) { return abs((int) $n); }
+function get_post($id) { foreach ($GLOBALS['posts'] as $p) { if ($p->ID === $id) { return $p; } } return null; }
+function get_the_title($p) { return $p->post_title; }
+function get_the_category($id) { return [(object) ['term_id' => 92]]; }
+function get_permalink($p) { $id = is_object($p) ? $p->ID : $p; return get_post($id) ? 'https://example.test/' . $id . '/' : false; }
+function has_block($name, $post) { return false !== strpos($post->post_content, '<!-- wp:' . $name); }
+function wp_next_scheduled($hook, $args) { return in_array([$hook, $args], $GLOBALS['cron'], true); }
+function wp_schedule_single_event($time, $hook, $args) { $GLOBALS['cron'][] = [$hook, $args]; }
+function wp_remote_get($url, $args) { $GLOBALS['got'][] = $url; }
+class WP_Query {
+    public $posts;
+    public function __construct($args) {
+        $this->posts = array_values(array_filter($GLOBALS['posts'], function ($p) use ($args) {
+            return $p->post_type === $args['post_type'] && in_array($p->post_status, (array) $args['post_status'], true) && (! isset($args['cat']) || $p->cat === $args['cat']);
+        }));
+    }
+}
+function post($id, $type, $title, $content, $cat = 0, $status = 'publish') {
+    return (object) ['ID' => $id, 'post_type' => $type, 'post_title' => $title, 'post_content' => $content, 'cat' => $cat, 'post_status' => $status];
+}
+$nav = '<!-- wp:alps-gutenberg-blocks/lesson-nav {"page":5} /--><p>Text</p><!-- wp:alps-gutenberg-blocks/lesson-nav {"layout":"pager","page":5} /-->';
+$quarters = '<!-- wp:alps-gutenberg-blocks/lesson-nav {"layout":"quarters"} /-->';
+$GLOBALS['posts'] = [
+    post(1, 'post', '#1 Pirma', $nav, 92), post(2, 'post', '#2 Antra', $nav, 92), post(3, 'post', '#3 Trečia', $nav, 92, 'future'),
+    post(4, 'post', 'Naujiena', '<p>News</p>', 92),
+    post(5, 'page', 'Pranašystės (2027/I)', $quarters), post(6, 'page', 'Dovana (2026/IV)', $quarters), post(7, 'page', 'Sena (2016/IV)', '<p>Old</p>'), post(8, 'page', 'Kontaktai', '<p>x</p>'),
+    post(9, 'post', '#4 Išmesta', $nav, 92, 'trash'), post(10, 'post', '#1 Be puslapio', '<!-- wp:alps-gutenberg-blocks/lesson-nav {"category":"93","page":999} /-->', 0),
+    post(11, 'post', '#2 Kita', '<!-- wp:alps-gutenberg-blocks/lesson-nav /-->', 93),
+];
+require dirname(__DIR__) . '/src/lesson-list/class-lesson-list-block.php';
+require dirname(__DIR__) . '/src/lesson-nav/class-lesson-nav-block.php';
+require dirname(__DIR__) . '/src/lesson-nav/class-lesson-cache.php';
+$failures = 0;
+function check($label, $ok) { global $failures; $failures += $ok ? 0 : 1; echo ($ok ? 'PASS ' : 'FAIL ') . $label . "\n"; }
+$cache = new ALPS\Gutenberg\Blocks\LessonCache();
+$cache->init();
+$u = function (...$ids) { return array_map(function ($id) { return "https://example.test/$id/"; }, $ids); };
+$purge = function ($id) use ($cache) { $GLOBALS['cron'] = []; $r = $cache->purge(['https://example.test/own/'], $id); sort($r); return array_values(array_diff($r, ['https://example.test/own/'])); };
+
+check('hooks, with the post ID for the filter', isset($GLOBALS['hooks']['wp_load_speculation_rules'], $GLOBALS['hooks']['cloudflare_purge_by_url'], $GLOBALS['hooks']['alps_gb_warm_lessons']) && 2 === $GLOBALS['args']);
+
+check('a lesson purges its published quarter and the quarter page', $purge(1) === $u(2, 4, 5));
+check('then loads them and the lesson itself', $GLOBALS['cron'] === [['alps_gb_warm_lessons', [$u(1, 2, 4, 5)]]]);
+$cache->purge([], 1);
+check('one loading per change', count($GLOBALS['cron']) === 1);
+check('a trashed lesson purges the rest', $purge(9) === $u(1, 2, 4, 5));
+check('and is not loaded itself', $GLOBALS['cron'][0][1][0] === $u(1, 2, 4, 5));
+check('a category in the block, a missing quarter page skipped', $purge(10) === $u(11));
+check('another post keeps the plugin\'s own list', $purge(4) === [] && $GLOBALS['cron'] === []);
+check('a quarter page purges the pages listing all quarters', $purge(5) === $u(6));
+check('an old quarter page too', $purge(7) === $u(5, 6));
+check('another page adds nothing', $purge(8) === [] && $purge(404) === []);
+
+$cache->warm($u(1, 2));
+check('loads every address', $GLOBALS['got'] === $u(1, 2));
+
+$rules = new class { public $added; public function add_rule($mode, $id, $rule) { $this->added = [$mode, $id, $rule]; } };
+$cache->prefetch($rules);
+check('prefetches this site\'s lesson links on hover', $rules->added[0] === 'prefetch' && $rules->added[2]['eagerness'] === 'moderate' && $rules->added[2]['where']['and'][0] === ['href_matches' => '/*']);
+exit($failures ? 1 : 0);
