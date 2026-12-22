@@ -452,11 +452,12 @@
 	text-transform: none;
 }
 
-// One video in a lesson post's side column (Pamokų navigacija).
+// The video above a lesson post's text (Pamokų navigacija).
 .alps-ll--single {
-	--alps-ll-play: 56px;
+	--alps-ll-play: 64px;
 
-	margin-bottom: 24px;
+	max-width: 560px;
+	margin: 0 auto 28px;
 }
 
 .alps-ll__play {
@@ -908,8 +909,9 @@ dialog.alps-ll-dialog {
 // support banner) has unreadably small text below about 1280px, so up to there
 // the columns stack (earlier than the theme's 1100px), the lesson list first and
 // the other columns below it at a readable, not oversized, width.
-// Not a lesson post's single video: there the text comes first (lesson-nav).
-$alps-ll-cols: '.text .wp-block-columns:not(.is-not-stacked-on-mobile):has(> .wp-block-column > .alps-ll:not(.alps-ll--single))';
+// Not a lesson post's single video, nor columns with the navigation beside the
+// list: those are laid out in lesson-nav.
+$alps-ll-cols: '.text .wp-block-columns:not(.is-not-stacked-on-mobile):has(> .wp-block-column > .alps-ll:not(.alps-ll--single)):not(:has(> .wp-block-column > .alps-ln--list))';
 
 @media (max-width: 1280px) {
 	#{$alps-ll-cols} {

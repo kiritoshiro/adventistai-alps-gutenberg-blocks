@@ -68,8 +68,9 @@ assert.equal(player.child.referrerPolicy, 'strict-origin-when-cross-origin');
 const llView = fs.readFileSync(path.join(root, 'dist/lesson-list.js'), 'utf8');
 assert(llView.length < 2500 && llView.includes('showModal') && llView.includes('youtube-nocookie.com/embed/') && llView.includes('strict-origin-when-cross-origin'), `Lesson list player is youtube-nocookie with a referrer (JS ${llView.length} B)`);
 const lnStyle = fs.readFileSync(path.join(root, 'dist/lesson-nav.css'), 'utf8');
-assert(lnStyle.length < 8000 && lnStyle.includes('.alps-ln--pager') && !/\$|@import|url\(/.test(lnStyle), `Lesson navigation CSS is compiled and small (${lnStyle.length} B)`);
+assert(lnStyle.length < 12000 && lnStyle.includes('.alps-ln--pager') && !/\$|@import|url\(/.test(lnStyle), `Lesson navigation CSS is compiled and small (${lnStyle.length} B)`);
 assert(/display:contents\s*!important/.test(lnStyle) && lnStyle.includes('.alps-ln--list~*'), 'What follows the list goes under the lesson in narrow windows');
+assert(/max-width:\s*900px/.test(lnStyle) && lnStyle.includes(':not(.alps-ln--quarters)'), 'Narrow windows show the lessons as numbers, but not the quarters');
 assert(fs.readFileSync(path.join(root, 'dist/lesson-list.css'), 'utf8').includes('.alps-ll:not(.alps-ll--single)'), 'A lesson post with a video keeps its text before the side column');
 // The workflows run only this file, so the player's behaviour test runs from here.
 require('./lesson-list-view.cjs');

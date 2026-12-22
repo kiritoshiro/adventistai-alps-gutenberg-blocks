@@ -165,13 +165,14 @@ Add **Pamokų sąrašas** in the block inserter and enter the quarter's category
 
 ## Pamokų navigacija
 
-Links between the lessons of one quarter, for the lesson posts. Two layouts:
+Links between the lessons of one quarter, for the lesson posts. Three layouts:
 
 - **Pamokų sąrašas (šone)**: numbers and titles in the side column. This lesson is marked; a scheduled lesson is muted and has no link.
 - **Ankstesnė ir kita**: the previous lesson on the left, the next on the right. Put one as the first block of the text column and one as the last.
+- **Visi ketvirčiai**: for the side column of a quarter page. Lists every published page whose title ends in its quarter, such as „Pranašystės dovana (2026/IV)“, „(2026-03)“ or „Išėjimas 2025/III“, by year. The page's own year and the newest are open. A new quarter page appears by itself.
 
 The lessons are the posts of the category set in the block, else of the post's first category, read the same way as in [Pamokų sąrašas](#pamokų-sąrašas). „Ketvirčio puslapis“ takes a page ID and links the quarter's title to it.
 
-The lesson's video: paste its YouTube address into the post's YouTube embed block (the first one in the post). Beside the lesson it shows as a thumbnail that opens the large player, and the lesson list shows the same video. Nothing shows while the embed is empty.
+The lesson's video: paste its YouTube address into the post's YouTube embed block (the first one in the post). Put it at the top of the text column, after the first navigation. It shows as a centred thumbnail that opens the large player, and the lesson list shows the same video. Nothing shows while the embed is empty.
 
-The ALPS theme stacks Columns up to 1100 px. Columns whose side column holds the list stay side by side down to 700 px, with a smaller list; below that the list goes under the text. Up to 1100 px, blocks after the list in the same column (the support banner) go under the whole lesson. This needs the list to be the column's first block, or the second after the lesson's video. Between 700 and 1100 px the side column's own background, border and padding do not show, since its blocks are placed one by one.
+The ALPS theme stacks Columns up to 1100 px. Columns whose side column holds the list stay side by side down to 700 px, with a smaller list; up to 900 px the lessons are numbers only, with the title on hover or keyboard focus (the list of quarters keeps its titles). Below 700 px the list goes under the text. Up to 1100 px, blocks after the list in the same column (the support banner) go under the whole lesson. This needs the list to be the column's first block. Between 700 and 1100 px the side column's own background, border and padding do not show, since its blocks are placed one by one.

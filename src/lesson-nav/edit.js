@@ -17,6 +17,7 @@ export default function LessonNavEdit( { attributes, setAttributes, context } ) 
             options={ [
               { label: __( 'Pamokų sąrašas (šone)', domain ), value: 'list' },
               { label: __( 'Ankstesnė ir kita (virš teksto ir po juo)', domain ), value: 'pager' },
+              { label: __( 'Visi ketvirčiai (ketvirčio puslapyje)', domain ), value: 'quarters' },
             ] }
             onChange={ set( 'layout' ) } />
           <TextControl { ...fieldProps } label={ __( 'Ketvirčio puslapis', domain ) }

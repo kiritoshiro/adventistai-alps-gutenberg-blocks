@@ -12,6 +12,7 @@ if (! defined('ABSPATH')) {
 class LessonNavBlock
 {
     const HANDLE = 'alps-gb-lesson-nav';
+    const ROMAN = [1 => 'I', 2 => 'II', 3 => 'III', 4 => 'IV'];
 
     public function init()
     {
@@ -114,9 +115,86 @@ class LessonNavBlock
         return $out . '</ol>';
     }
 
+    /**
+     * "Title (2026/IV)" → ['Title', 2026, 4], or null for any other page. The
+     * site also has "(2026-03)" and "Title 2025/III".
+     */
+    public static function quarter($title)
+    {
+        if (! preg_match('~^(.+?)\s*\(?(20\d\d)\s*[/-]\s*(IV|I{1,3}|0?[1-4])\)?$~u', trim($title), $m)) {
+            return null;
+        }
+        $roman = array_search($m[3], self::ROMAN, true);
+        return [$m[1], (int) $m[2], false === $roman ? (int) $m[3] : $roman];
+    }
+
+    /**
+     * All quarter pages of the site by year, newest first. This page's year and
+     * the newest one are open (the two newest when they are the same).
+     */
+    private static function quarters($currentId)
+    {
+        $query = new \WP_Query([
+            'post_type' => 'page',
+            'post_status' => 'publish',
+            'posts_per_page' => 200,
+            'orderby' => 'date',
+            'order' => 'DESC',
+            'no_found_rows' => true,
+            'update_post_meta_cache' => false,
+            'update_post_term_cache' => false,
+        ]);
+        $years = [];
+        $here = null;
+        foreach ($query->posts as $page) {
+            $quarter = self::quarter(wp_strip_all_tags(get_the_title($page)));
+            if (! $quarter) {
+                continue;
+            }
+            $years[$quarter[1]][] = ['id' => (int) $page->ID, 'title' => $quarter[0], 'quarter' => $quarter[2], 'url' => get_permalink($page)];
+            $here = (int) $page->ID === $currentId ? $quarter : $here;
+        }
+        if (! $years) {
+            return '';
+        }
+        krsort($years);
+        $open = array_slice(array_unique(array_merge($here ? [$here[1]] : [], array_keys($years))), 0, 2);
+
+        /* translators: 1: year, 2: quarter as a Roman numeral */
+        $position = $here ? sprintf(__('%1$d m. %2$s ketvirtis', 'alps-gutenberg-blocks'), $here[1], self::ROMAN[$here[2]]) : '';
+        $out = '<div class="alps-ln__head">' . ($here ? '<p class="alps-ln__position u-theme--color--dark">' . esc_html($position) . '</p>' : '')
+            . '<p class="alps-ln__quarter">' . esc_html__('Visi ketvirčiai', 'alps-gutenberg-blocks') . '</p></div>';
+        foreach ($years as $year => $items) {
+            usort($items, function ($a, $b) {
+                return [$b['quarter'], $b['id']] <=> [$a['quarter'], $a['id']];
+            });
+            /* translators: %d: year */
+            $label = sprintf(__('%d m.', 'alps-gutenberg-blocks'), $year);
+            $out .= '<details class="alps-ln__year"' . (in_array($year, $open, true) ? ' open' : '') . '><summary>' . esc_html($label) . '</summary><ol class="alps-ln__rows">';
+            foreach ($items as $item) {
+                $isHere = $item['id'] === $currentId;
+                /* translators: %s: quarter as a Roman numeral */
+                $name = sprintf(__('%s ketvirtis', 'alps-gutenberg-blocks'), self::ROMAN[$item['quarter']]);
+                $out .= '<li class="alps-ln__row' . ($isHere ? ' is-here' : '') . '"><a class="alps-ln__row-link" href="' . esc_url($item['url']) . '"' . ($isHere ? ' aria-current="page"' : '') . '>'
+                    . '<span class="alps-ln__num" aria-hidden="true">' . esc_html(self::ROMAN[$item['quarter']]) . '</span>'
+                    . '<span class="alps-ln__row-text"><span class="alps-ln__sr">' . esc_html($name) . ': </span><span class="alps-ln__row-title">' . esc_html($item['title']) . '</span></span></a></li>';
+            }
+            $out .= '</ol></details>';
+        }
+        return $out;
+    }
+
     public function render($attributes)
     {
         $attributes = is_array($attributes) ? $attributes : [];
+        if ('quarters' === ($attributes['layout'] ?? '')) {
+            $quarters = self::quarters((int) get_the_ID());
+            if ('' === $quarters) {
+                return '';
+            }
+            wp_enqueue_style(self::HANDLE);
+            return '<nav data-bible-skip ' . get_block_wrapper_attributes(['class' => 'alps-ln alps-ln--list alps-ln--quarters', 'aria-label' => __('Visi ketvirčiai', 'alps-gutenberg-blocks')]) . '>' . $quarters . '</nav>';
+        }
         $layout = 'pager' === ($attributes['layout'] ?? '') ? 'pager' : 'list';
         $postId = (int) get_the_ID();
         $category = self::category($attributes, $postId);
