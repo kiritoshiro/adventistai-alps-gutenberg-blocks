@@ -177,9 +177,7 @@ class LessonNavBlock
             usort($items, function ($a, $b) {
                 return [$b['quarter'], $b['id']] <=> [$a['quarter'], $a['id']];
             });
-            /* translators: %d: year */
-            $label = sprintf(__('%d m.', 'alps-gutenberg-blocks'), $year);
-            $out .= '<details class="alps-ln__year"' . (in_array($year, $open, true) ? ' open' : '') . '><summary>' . esc_html($label) . '</summary><ol class="alps-ln__rows">';
+            $out .= '<details class="alps-ln__year"' . (in_array($year, $open, true) ? ' open' : '') . '><summary><span>' . esc_html($year) . '<span class="alps-ln__unit"> ' . esc_html__('m.', 'alps-gutenberg-blocks') . '</span></span></summary><ol class="alps-ln__rows">';
             foreach ($items as $item) {
                 $isHere = $item['id'] === $currentId;
                 /* translators: %s: quarter as a Roman numeral */

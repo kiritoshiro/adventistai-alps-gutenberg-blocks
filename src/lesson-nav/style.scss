@@ -374,16 +374,15 @@ $alps-ln-cols: '.text .wp-block-columns:not(.is-not-stacked-on-mobile):has(> .wp
 	}
 }
 
-// Narrower still, the lessons are numbers only; a title shows beside its number
-// on hover and on keyboard focus. The list of quarters keeps its titles.
-$alps-ln-lessons: '.alps-ln--list:not(.alps-ln--quarters)';
+// Narrower still, both lists are numbers only (years and quarters in the list of
+// quarters); a title shows beside its number on hover and on keyboard focus.
 
 @media (min-width: 700px) and (max-width: 900px) {
-	#{$alps-ln-cols}:has(> .wp-block-column > #{$alps-ln-lessons}) {
+	#{$alps-ln-cols} {
 		grid-template-columns: minmax(0, 1fr) 58px;
 	}
 
-	#{$alps-ln-cols} > .wp-block-column > #{$alps-ln-lessons} {
+	#{$alps-ln-cols} > .wp-block-column > .alps-ln--list {
 		padding: 6px;
 
 		.alps-ln__position {
@@ -419,6 +418,41 @@ $alps-ln-lessons: '.alps-ln--list:not(.alps-ln--quarters)';
 
 		.alps-ln__rows.alps-ln__rows.alps-ln__rows.alps-ln__rows.alps-ln__rows {
 			margin: 0 !important;
+		}
+
+		.alps-ln__year.alps-ln__year.alps-ln__year {
+			margin: 4px 0 0;
+			padding: 4px 0 0;
+
+			&:first-of-type {
+				margin: 0;
+				padding: 0;
+				border: 0;
+			}
+
+			summary {
+				flex-direction: column;
+				justify-content: center;
+				gap: 5px;
+				min-height: 40px;
+				border-radius: 8px;
+				font-size: 0.8125rem;
+				line-height: 1;
+
+				&:hover {
+					background-color: var(--alps-ln-tint);
+				}
+
+				&::after {
+					width: 6px;
+					height: 6px;
+					margin: 0;
+				}
+			}
+		}
+
+		.alps-ln__unit {
+			display: none;
 		}
 
 		.alps-ln__row {
