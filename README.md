@@ -172,4 +172,6 @@ Links between the lessons of one quarter, for the lesson posts. Two layouts:
 
 The lessons are the posts of the category set in the block, else of the post's first category, read the same way as in [Pamokų sąrašas](#pamokų-sąrašas). „Ketvirčio puslapis“ takes a page ID and links the quarter's title to it.
 
+The lesson's video: paste its YouTube address into the post's YouTube embed block (the first one in the post). Beside the lesson it shows as a thumbnail that opens the large player, and the lesson list shows the same video. Nothing shows while the embed is empty.
+
 The ALPS theme stacks Columns up to 1100 px. Columns whose side column holds the list stay side by side down to 700 px, with a smaller list; below that the list goes under the text.

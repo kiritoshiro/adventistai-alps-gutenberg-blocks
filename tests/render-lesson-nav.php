@@ -18,6 +18,13 @@ function esc_html__($s, $d) { return esc_html($s); }
 function __($s, $d) { return $s; }
 function wp_date($f) { return '2027-01-18'; }
 function absint($n) { return abs((int) $n); }
+function add_filter($hook, $fn, $priority, $args) { $GLOBALS['filters'][$hook] = $fn; }
+function wp_enqueue_script($h) { $GLOBALS['enqueued'][] = $h; }
+function wp_register_script($h, $url, $deps, $v, $args) {}
+function is_feed() { return $GLOBALS['feed'] ?? false; }
+function is_singular() { return $GLOBALS['singular'] ?? true; }
+function get_post() { return $GLOBALS['post']; }
+function has_block($name, $post) { return false !== strpos($post->post_content, '<!-- wp:' . $name); }
 function get_the_ID() { return $GLOBALS['postId']; }
 function get_the_category($id) { return $GLOBALS['terms']; }
 function get_term($id, $tax) { return (object) ['term_id' => $id, 'name' => '2027-01 Didžiosios <pranašystės>']; }
@@ -68,6 +75,24 @@ check('pager: nothing before the introduction, next stays on the right', strpos(
 $html = $at(12, ['layout' => 'pager']);
 check('pager: an upcoming next lesson is text', strpos($html, 'rel="next"') === false && strpos($html, '3 pamoka') !== false && strpos($html, 'Netrukus') !== false);
 check('pager: nothing on another post', $at(99, ['layout' => 'pager']) === '');
+
+// The lesson's own YouTube embed becomes a thumbnail for the large player.
+$embed = function ($url) { return $GLOBALS['filters']['render_block_core/embed']('<figure>iframe</figure>', ['attrs' => ['url' => $url]]); };
+$tag = function ($url) { return '<!-- wp:embed {"url":"' . $url . '"} -->'; };
+$GLOBALS['post'] = post(11, '#1 Pirma');
+$GLOBALS['post']->post_content = $tag('https://youtu.be/AAAAAAAAAAA') . $tag('https://youtu.be/BBBBBBBBBBB') . '<!-- wp:alps-gutenberg-blocks/lesson-nav /-->';
+$GLOBALS['enqueued'] = [];
+$html = $embed('https://www.youtube.com/watch?v=AAAAAAAAAAA&t=5');
+check('video: a thumbnail for the large player, with the list\'s style and script', strpos($html, '<div class="alps-ll alps-ll--single"><a class="alps-ll__video" href="https://www.youtube.com/watch?v=AAAAAAAAAAA" aria-label="Žiūrėti vaizdo įrašą: Pirma" data-alps-ll-video="AAAAAAAAAAA">') === 0 && strpos($html, 'iframe') === false && ! array_diff(['alps-gb-lesson-list', 'alps-gb-lesson-list-view'], $GLOBALS['enqueued']));
+check('video: another video, another site or an empty embed stays', $embed('https://youtu.be/BBBBBBBBBBB') === '<figure>iframe</figure>' && $embed('https://vimeo.com/1') === '<figure>iframe</figure>' && $embed('') === '<figure>iframe</figure>' && $embed(null) === '<figure>iframe</figure>');
+$GLOBALS['feed'] = true;
+check('video: feeds keep the embed', $embed('https://youtu.be/AAAAAAAAAAA') === '<figure>iframe</figure>');
+$GLOBALS['feed'] = false;
+$GLOBALS['singular'] = false;
+check('video: archives keep the embed', $embed('https://youtu.be/AAAAAAAAAAA') === '<figure>iframe</figure>');
+$GLOBALS['singular'] = true;
+$GLOBALS['post']->post_content = $tag('https://youtu.be/AAAAAAAAAAA');
+check('video: posts without this block keep the embed', $embed('https://youtu.be/AAAAAAAAAAA') === '<figure>iframe</figure>');
 
 // Settings.
 check('an unknown layout is the list', strpos($at(12, ['layout' => 'x']), 'alps-ln--list') !== false);

@@ -17,6 +17,27 @@ class LessonNavBlock
     {
         wp_register_style(self::HANDLE, plugins_url('dist/lesson-nav.css', dirname(__DIR__, 2) . '/plugin.php'), [], ALPS_GUTENBERG_VERSION);
         register_block_type(__DIR__ . '/block.json', ['render_callback' => [$this, 'render']]);
+        add_filter('render_block_core/embed', [$this, 'embed'], 10, 2);
+    }
+
+    /**
+     * In a post with this block, the lesson's own YouTube embed becomes a
+     * thumbnail that opens the lesson list's large player; the embed itself is
+     * a small player in the side column. Other embeds stay as they are.
+     */
+    public function embed($html, $block)
+    {
+        $url = $block['attrs']['url'] ?? '';
+        $id = is_string($url) ? LessonListBlock::videoId($url) : '';
+        if ('' === $id || is_feed() || ! is_singular()) {
+            return $html;
+        }
+        $post = get_post();
+        if (! $post || ! has_block('alps-gutenberg-blocks/lesson-nav', $post) || LessonListBlock::video($post->post_content) !== $id) {
+            return $html;
+        }
+        wp_enqueue_style(LessonListBlock::HANDLE);
+        return '<div class="alps-ll alps-ll--single">' . LessonListBlock::videoLink($id, LessonListBlock::splitTitle(get_the_title($post))[1], 'hqdefault', false) . '</div>';
     }
 
     /** The quarter's category: the setting, else the first category of the post showing the block. */

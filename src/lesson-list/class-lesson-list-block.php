@@ -156,11 +156,18 @@ class LessonListBlock
             }
         }
         foreach ($urls as $url) {
-            if (preg_match('~^(?:https?:)?//(?:www\.|m\.)?(?:youtube(?:-nocookie)?\.com/(?:watch\?(?:[^#\s]*&)?v=|embed/|shorts/|live/)|youtu\.be/)([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-])~i', trim($url), $m)) {
-                return $m[1];
+            $id = self::videoId($url);
+            if ('' !== $id) {
+                return $id;
             }
         }
         return '';
+    }
+
+    /** The ID in a YouTube address, or ''. */
+    public static function videoId($url)
+    {
+        return preg_match('~^(?:https?:)?//(?:www\.|m\.)?(?:youtube(?:-nocookie)?\.com/(?:watch\?(?:[^#\s]*&)?v=|embed/|shorts/|live/)|youtu\.be/)([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-])~i', trim($url), $m) ? $m[1] : '';
     }
 
     /** The first real paragraph of the introduction, shortened. */

@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Added
 - Pamokų navigacija block (`alps-gutenberg-blocks/lesson-nav`) for the lesson posts on dievozodis.lt, in place of their plain latest-posts list. The list layout shows the quarter's lessons as numbers and titles beside the text, with this lesson marked and lessons not yet published muted and without a link; the previous/next layout stands above and below the text. The lessons come from the post's own category. In windows from 700 to 1100 px, where the ALPS theme stacks Columns, the column with the list stays beside the text and the list gets smaller.
+- In a post with this block, the lesson's own YouTube embed (the one the lesson list also shows) becomes a thumbnail that opens the large player, instead of a small player in the side column. YouTube's player loads only after a click. Other embeds, feeds and archives are unchanged.
 
 ## [3.8.0]
 

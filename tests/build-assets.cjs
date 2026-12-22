@@ -69,6 +69,7 @@ const llView = fs.readFileSync(path.join(root, 'dist/lesson-list.js'), 'utf8');
 assert(llView.length < 2500 && llView.includes('showModal') && llView.includes('youtube-nocookie.com/embed/') && llView.includes('strict-origin-when-cross-origin'), `Lesson list player is youtube-nocookie with a referrer (JS ${llView.length} B)`);
 const lnStyle = fs.readFileSync(path.join(root, 'dist/lesson-nav.css'), 'utf8');
 assert(lnStyle.length < 8000 && lnStyle.includes('.alps-ln--pager') && !/\$|@import|url\(/.test(lnStyle), `Lesson navigation CSS is compiled and small (${lnStyle.length} B)`);
+assert(fs.readFileSync(path.join(root, 'dist/lesson-list.css'), 'utf8').includes('.alps-ll:not(.alps-ll--single)'), 'A lesson post with a video keeps its text before the side column');
 // The workflows run only this file, so the player's behaviour test runs from here.
 require('./lesson-list-view.cjs');
 // Exercise the real editor function: opening does not mutate saved content and
