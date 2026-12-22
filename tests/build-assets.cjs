@@ -319,4 +319,8 @@ for (const [label, key, value] of [['Išdėstymas', 'layout', 'pager'], ['Ketvir
 assert.deepEqual([...navNodes.find(n => n.props?.label === 'Išdėstymas').props.options].map(o => o.value), lessonNav.attributes.layout.enum, 'The editor offers exactly the layouts of block.json');
 assert.equal(navNodes.find(n => n.props?.block === lessonNav.name).props.urlQueryArgs.post_id, 5650, 'The server preview is told the post');
 for (const p of ['src/lesson-nav/block.json', 'src/lesson-nav/class-lesson-nav-block.php', 'dist/lesson-nav.css']) assert(fs.existsSync(path.join(root, 'build/alps-gutenberg-blocks', p)), 'Packaged ' + p);
+// A file missing from the package's list is a fatal error on the site.
+const required = [...fs.readFileSync(path.join(root, 'src/init.php'), 'utf8').matchAll(/require_once __DIR__ \. '([^']+)'/g)].map(m => 'src' + m[1]);
+assert(required.length >= 10, 'Required files found in src/init.php');
+for (const p of required) assert(fs.existsSync(path.join(root, 'build/alps-gutenberg-blocks', p)), 'Packaged ' + p);
 console.log(`PASS: Pamokų navigacija editor controls, CSS (${lnStyle.length} B) and packaged assets.`);

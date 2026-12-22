@@ -57,7 +57,7 @@ $html = $at(12);
 check('the category comes from the post', WP_Query::$last['cat'] === 92 && $GLOBALS['enqueued'] === ['alps-gb-lesson-nav']);
 check('introduction first, then the lessons by number', preg_match('/\?p=10".*\?p=11".*\?p=12".*Trečia/s', $html) === 1);
 check('this lesson is marked once', substr_count($html, 'aria-current="page"') === 1 && strpos($html, 'is-here"><a class="alps-ln__row-link" href="https://example.test/?p=12" aria-current="page">') !== false);
-check('position without the introduction', strpos($html, '>2 pamoka iš 3</p>') !== false);
+check('the quarter alone above the lessons', strpos($html, 'alps-ln__quarter') !== false && strpos($html, 'alps-ln__position') === false);
 check('an upcoming lesson has no link; its title is escaped', strpos($html, '?p=13') === false && strpos($html, 'Trečia &lt;script&gt;') !== false && strpos($html, '<script') === false);
 check('the Bible plugin leaves the titles alone', strpos($html, '<nav data-bible-skip ') === 0);
 check('no dates', strpos($html, 'Sausio') === false);
@@ -65,8 +65,8 @@ check('without a page: the category name without its number, escaped, no link', 
 check('the quarter page is linked', strpos($at(12, ['page' => '5648']), '<a href="https://example.test/?p=5648">Didžiosios pranašystės (2027/I)</a>') !== false);
 check('an unpublished page is not linked', strpos($at(12, ['page' => '7']), '?p=7') === false);
 check('a page setting that is not text is ignored', strpos($at(12, ['page' => ['x']]), 'alps-ln__quarter">Didžiosios') !== false);
-check('on the introduction', strpos($at(10), 'u-theme--color--dark">Įžanga</p>') !== false);
-check('on another post: the list without a position', ($html = $at(99)) && strpos($html, 'alps-ln__position') === false && strpos($html, 'aria-current') === false);
+check('the introduction is marked on its own page', strpos($at(10), 'is-here"><a class="alps-ln__row-link" href="https://example.test/?p=10" aria-current="page">') !== false);
+check('on another post: the list without a mark', ($html = $at(99)) && strpos($html, 'alps-ln__position') === false && strpos($html, 'aria-current') === false);
 
 // Previous and next.
 $html = $at(11, ['layout' => 'pager']);

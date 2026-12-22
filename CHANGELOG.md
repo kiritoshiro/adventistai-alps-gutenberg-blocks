@@ -3,6 +3,15 @@ A record of the changes made to `ALPS Gutenberg Blocks`.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.10.0]
+
+### Added
+- Links in Pamokų sąrašas and Pamokų navigacija prefetch the lesson page when the pointer rests on them (Chromium browsers, through the speculative loading of WordPress 6.8+; visitors who are not logged in). Other links keep WordPress's default. While Cloudflare's Speed Brain is on, Cloudflare answers a prefetch only for pages it already has in its cache.
+- With the Cloudflare plugin, publishing, editing or removing a lesson also purges the other lessons of its quarter and its quarter page, whose navigation shows it; a changed quarter page purges the pages with the list of all quarters. The purged pages are then requested once by WP-Cron, so that visitors find them in the cache.
+
+### Changed
+- Pamokų navigacija, list: only the quarter's title stands above the lessons, without the line „5 pamoka iš 13“.
+
 ## [3.9.0]
 
 ### Added

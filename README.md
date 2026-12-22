@@ -59,6 +59,7 @@ php tests/render-podcast-season.php
 php tests/render-vienas-balsas.php
 php tests/render-lesson-list.php
 php tests/render-lesson-nav.php
+php tests/lesson-cache.php
 ```
 
 To try it locally, run `npm run package` and copy or link `build/alps-gutenberg-blocks` into `wp-content/plugins`.
