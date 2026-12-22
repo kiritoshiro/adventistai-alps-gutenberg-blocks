@@ -837,18 +837,55 @@ dialog.alps-ll-dialog {
 	margin-left: 218px;
 }
 
+// In a narrower column the tile gets smaller and stays beside the text.
 @container alps-ll (max-width: 560px) {
 	.alps-ll--media.alps-ll .alps-ll__item {
+		gap: 14px;
+		align-items: flex-start;
+		padding: 12px 14px 12px 12px;
+	}
+
+	.alps-ll--media.alps-ll .alps-ll__item.is-current {
+		padding: 11px 13px 11px 11px;
+	}
+
+	.alps-ll__tile {
+		--alps-ll-play: 32px;
+
+		flex-basis: 150px;
+	}
+
+	.alps-ll__video + .alps-ll__tile-num,
+	.alps-ll.alps-ll .alps-ll__tile--cover .alps-ll__tile-num {
+		inset: 6px auto auto 6px;
+		width: 32px;
+		height: 32px;
+		font-size: 1rem;
+	}
+
+	.alps-ll--media.alps-ll .alps-ll__item.no-video:not(:has(.alps-ll__tile)) .alps-ll__body {
+		margin-left: 164px;
+	}
+}
+
+@container alps-ll (max-width: 400px) {
+	.alps-ll--media.alps-ll .alps-ll__item {
 		display: grid;
-		grid-template-columns: minmax(0, 1fr);
+		grid-template-columns: 96px minmax(0, 1fr);
 		gap: 12px;
 	}
 
 	.alps-ll__tile {
+		--alps-ll-play: 28px;
+
 		width: 100%;
 	}
 
-	// Without a video the tile shrinks to a small one beside the title.
+	.alps-ll--media.alps-ll.alps-ll .alps-ll__title {
+		font-size: 1.0625rem !important;
+	}
+
+	// The number on a colour is a small square.
 	.alps-ll--media.alps-ll .alps-ll__item.no-video:has(.alps-ll__tile) {
 		grid-template-columns: 64px minmax(0, 1fr);
 		align-items: start;
@@ -862,21 +899,21 @@ dialog.alps-ll-dialog {
 		font-size: 1.5rem;
 	}
 
-	// The badge sits in the middle of the small square.
 	// The cover fills an upright tile, with the badge in the same corner.
 	.alps-ll--media.alps-ll .alps-ll__item.no-video:has(.alps-ll__tile--cover) {
-		grid-template-columns: 80px minmax(0, 1fr);
+		grid-template-columns: 96px minmax(0, 1fr);
 	}
 
 	.alps-ll--media.alps-ll .no-video .alps-ll__tile--cover {
 		aspect-ratio: 5 / 7;
 	}
 
-	.alps-ll.alps-ll .no-video .alps-ll__tile--cover .alps-ll__tile-num {
-		inset: 6px auto auto 6px;
-		width: 32px;
-		height: 32px;
-		font-size: 1rem;
+	.alps-ll--media.alps-ll .alps-ll__video + .alps-ll__tile-num,
+	.alps-ll--media.alps-ll .no-video .alps-ll__tile--cover .alps-ll__tile-num {
+		inset: 5px auto auto 5px;
+		width: 26px;
+		height: 26px;
+		font-size: 0.875rem;
 	}
 
 	.alps-ll--media.alps-ll .alps-ll__item.no-video .alps-ll__body {
