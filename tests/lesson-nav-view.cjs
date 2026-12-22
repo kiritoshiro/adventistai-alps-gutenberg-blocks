@@ -18,7 +18,7 @@ const page = (n, { main = '', head = '', body = '', classes = '' } = {}) => `<!d
 const hide = text => [0x5a, ...Buffer.from(text).map(b => b ^ 0x5a)].map(b => b.toString(16).padStart(2, '0')).join('');
 const tick = (ms = 0) => new Promise(resolve => setTimeout(resolve, ms));
 
-async function open(pages, first = page(2)) {
+async function open(pages, first = page(2), { slow = {}, before } = {}) {
   const dom = new JSDOM(first, { url: SITE + '/l2/', runScripts: 'outside-only', pretendToBeVisual: true });
   const { window } = dom;
   Object.assign(window, { TextDecoder, Uint8Array });
@@ -28,7 +28,7 @@ async function open(pages, first = page(2)) {
   window.fetch = async (url) => {
     asked.push(new URL(url).pathname);
     most = Math.max(most, ++active);
-    await tick(2);
+    await tick(slow[new URL(url).pathname] || 2);
     active--;
     const html = pages[new URL(url).pathname];
     return { ok: html !== undefined, url, headers: { get: () => 'text/html; charset=UTF-8' }, text: async () => html };
@@ -38,6 +38,7 @@ async function open(pages, first = page(2)) {
   dom.virtualConsole.removeAllListeners?.('jsdomError');
   dom.virtualConsole.on('jsdomError', (e) => { if (/navigation/i.test(e.message)) left.push(1); else throw e; });
   window.VTrackConfig = { objectId: '2' };
+  before?.(window);
   window.eval(script);
   const click = async (selector, init = {}) => {
     const event = new window.MouseEvent('click', { bubbles: true, cancelable: true, ...init });
@@ -104,6 +105,61 @@ module.exports = (async () => {
     const { asked } = await open(pages, page(2, { classes: 'logged-in' }));
     await tick(1200);
     assert.deepEqual(asked, ['/l3/', '/l1/'], 'signed-in users: only the neighbours');
+  }
+  {
+    // The pointer sweeps over the list: one request at a time, the last lesson first.
+    const { window, document, asked, most } = await open(pages, page(2, { classes: 'logged-in' }));
+    document.querySelectorAll('.alps-ln--list a').forEach(a => a.dispatchEvent(new window.MouseEvent('pointerover', { bubbles: true })));
+    await tick(60);
+    assert.deepEqual(asked, ['/l1/', '/l5/', '/l3/'], 'signed-in users: what was pointed at last and the neighbours');
+    assert.equal(most(), 1, 'one at a time');
+  }
+  {
+    // A slow page is clicked, then a quick one: the slow one leaves nothing behind.
+    const { window, document, click } = await open(pages, page(2), { slow: { '/l1/': 220 } });
+    await click('a[rel=prev]');
+    await click('a[rel=next]');
+    assert.equal(document.title, 'Lesson 3');
+    await tick(300);
+    assert.equal(document.title, 'Lesson 3');
+    assert(!document.documentElement.classList.contains('alps-ln-loading'), 'the page is not left dimmed');
+    assert.equal(window.location.pathname, '/l3/');
+  }
+  {
+    // Visitor statistics that listen first still read the page that is shown.
+    const seen = [];
+    let now = Date.now();
+    const { window, document, asked, left, click } = await open(pages, page(2), { before(w) {
+      w.addEventListener('popstate', () => seen.push([w.location.pathname, w.document.title, w.VTrackConfig.objectId]));
+      w.Date.now = () => now;
+    } });
+    await click('a[rel=next]');
+    window.history.back();
+    await tick(30);
+    window.history.forward();
+    await tick(30);
+    assert.deepEqual(seen, [['/l2/', 'Lesson 2', '2'], ['/l3/', 'Lesson 3', '3']]);
+
+    // After half an hour nothing old is shown any more.
+    const before = asked.filter(p => p === '/l4/').length;
+    now += 31 * 60 * 1000;
+    await click('a[rel=next]');
+    assert.equal(document.title, 'Lesson 4');
+    assert.equal(asked.filter(p => p === '/l4/').length, before + 1, 'an old page is fetched again');
+    now += 31 * 60 * 1000;
+    window.history.back();
+    await tick(30);
+    assert.equal(left.length, 1, 'Back to an old page loads it');
+    assert.equal(seen.length, 2, 'and the load counts the visit, not this page');
+  }
+  {
+    const bar = n => `<div id="wp-admin-bar-edit"><a href="/edit/${n}">Edit</a></div>`;
+    const { document, left, click } = await open({ ...pages, '/l3/': page(3, { body: bar(3) }) }, page(2, { classes: 'logged-in', body: bar(2) }));
+    await click('a[rel=next]');
+    assert.equal(document.querySelector('#wp-admin-bar-edit a').getAttribute('href').endsWith('/edit/3'), true);
+    await click('a[rel=next]');
+    assert.equal(document.title, 'Lesson 3');
+    assert.equal(left.length, 1, 'a page the user may not edit opens normally');
   }
   for (const [what, html] of [['a missing page', undefined], ['a page without the navigation', '<main><h1>x</h1></main>'], ['another style sheet', page(3, { head: '<link rel="stylesheet" href="/new.css">' })], ['a script not run yet', page(3, { main: '<script>window.other = 1</script>' })], ['an embedded frame', page(3, { main: '<iframe src="about:blank"></iframe>' })], ['a broken hidden e-mail address', page(3, { main: '<span data-cfemail=""></span>' })]]) {
     const { document, left, click } = await open({ ...pages, '/l3/': html });

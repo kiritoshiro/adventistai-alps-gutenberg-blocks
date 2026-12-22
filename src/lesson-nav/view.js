@@ -7,8 +7,11 @@ const LESSONS = '.alps-ln:not(.alps-ln--quarters) .alps-ln__rows a[href], .alps-
 const STYLES = 'style, link[rel~="stylesheet"]';
 // Things the theme sets up once, while a page loads: such a page opens normally.
 const LOADED = 'iframe, .js-toggle, .js-toggle-parent, .js-sticky, .js-video, [class*="js-carousel"], .has-dropcap, .has-parallax';
-const KEEP = 30 * 60 * 1000;
+const EDIT = '#wp-admin-bar-edit a';
 const root = document.documentElement;
+const signedIn = document.body.classList.contains( 'logged-in' );
+// Signed-in users may be editing the lessons in another tab.
+const KEEP = ( signedIn ? 1 : 30 ) * 60 * 1000;
 
 const key = ( url ) => {
   const { origin, pathname, search } = new URL( url, location.href );
@@ -17,11 +20,17 @@ const key = ( url ) => {
 const code = ( script ) => script.src || script.textContent.trim();
 const signature = ( style ) => style.href || style.textContent.trim();
 
-const pages = new Map(); // address → { at, html: Promise }
-const views = new Map(); // address → a page already shown, with its state
+const pages = new Map(); // address → { at, html: Promise, text once it came }
+const views = new Map(); // address → a page already shown, with its state and age
 const scrolls = new Map();
 let current = key( location.href );
+let since = Date.now(); // when the shown page came from the server
 let turn = 0;
+
+const fresh = ( map, url ) => {
+  map.forEach( ( { at }, old ) => Date.now() - at < KEEP || map.delete( old ) );
+  return map.get( url );
+};
 
 /** The address of a link this script may open, or ''. */
 const address = ( link ) => {
@@ -31,15 +40,15 @@ const address = ( link ) => {
 };
 
 function load( url ) {
-  const known = pages.get( url );
-  if ( known && Date.now() - known.at < KEEP ) return known.html;
+  const known = fresh( pages, url );
+  if ( known ) return known.html;
   const html = fetch( url, { credentials: 'same-origin', signal: AbortSignal.timeout?.( 15000 ) } ).then( ( response ) => {
     if ( ! response.ok || key( response.url ) !== url || ! /text\/html/.test( response.headers.get( 'content-type' ) || '' ) ) throw new Error( 'not a page' );
     return response.text();
   } );
   const entry = { at: Date.now(), html };
   pages.set( url, entry );
-  html.catch( () => pages.get( url ) === entry && pages.delete( url ) );
+  html.then( ( text ) => { entry.text = text; }, () => pages.get( url ) === entry && pages.delete( url ) );
   return html;
 }
 
@@ -48,7 +57,7 @@ const describe = ( doc, main ) => ( {
   title: doc.title,
   classes: doc.body.className,
   canonical: doc.querySelector( 'link[rel="canonical"]' )?.href,
-  edit: doc.querySelector( '#wp-admin-bar-edit a' )?.href,
+  edit: doc.querySelector( EDIT )?.href,
 } );
 
 /**
@@ -66,12 +75,13 @@ function showEmails( main ) {
   main.querySelectorAll( '[data-cfemail]' ).forEach( ( element ) => element.replaceWith( decode( element.dataset.cfemail ) ) );
 }
 
-function parse( html ) {
+function parse( html, at ) {
   const doc = new DOMParser().parseFromString( html, 'text/html' );
   const main = doc.querySelector( 'main' );
   if ( ! main || ! main.querySelector( '.alps-ln, .alps-ll' ) ) throw new Error( 'not a lesson page' );
   const ran = new Set( [ ...document.scripts ].map( code ) );
-  if ( main.querySelector( LOADED ) || [ ...main.querySelectorAll( 'script:not([type*="json"])' ) ].some( ( script ) => ! ran.has( code( script ) ) ) ) throw new Error( 'needs a page load' );
+  // An "Edit" link that comes or goes is part of the admin bar, outside <main>.
+  if ( ! doc.querySelector( EDIT ) !== ! document.querySelector( EDIT ) || main.querySelector( LOADED ) || [ ...main.querySelectorAll( 'script:not([type*="json"])' ) ].some( ( script ) => ! ran.has( code( script ) ) ) ) throw new Error( 'needs a page load' );
   showEmails( main );
   // The theme's "share" menu.
   main.querySelectorAll( '.js-hover' ).forEach( ( element ) => {
@@ -94,14 +104,20 @@ function parse( html ) {
   } );
   // Scripts of this plugin's other blocks, such as the video list of a quarter page.
   const scripts = [ ...doc.querySelectorAll( 'script[src][id^="alps-gb"]' ) ].map( ( script ) => script.src );
-  return { ...describe( doc, main ), scripts };
+  return { ...describe( doc, main ), scripts, at };
 }
+
+/** The page at this address if it can be shown at once. */
+const ready = ( url ) => {
+  const page = fresh( pages, url );
+  return fresh( views, url ) || ( page?.text && parse( page.text, page.at ) );
+};
 
 function show( view, url, push ) {
   const old = document.querySelector( 'main' );
   scrolls.set( current, window.scrollY );
   // A player would start again by itself when the page comes back.
-  old.querySelector( 'iframe' ) ? views.delete( current ) : views.set( current, describe( document, old ) );
+  old.querySelector( 'iframe' ) ? views.delete( current ) : views.set( current, { ...describe( document, old ), at: since } );
 
   document.title = view.title;
   // The visitor statistics plugin counts the new address by this ID.
@@ -109,12 +125,12 @@ function show( view, url, push ) {
   if ( push ) history.pushState( null, '', url );
   history.scrollRestoration = 'manual';
   current = url;
+  since = view.at;
 
   document.body.className = view.classes;
   const canonical = document.querySelector( 'link[rel="canonical"]' );
   if ( canonical && view.canonical ) canonical.href = view.canonical;
-  const edit = document.querySelector( '#wp-admin-bar-edit a' );
-  if ( edit && view.edit ) edit.href = view.edit;
+  if ( view.edit ) document.querySelector( EDIT ).href = view.edit;
   old.replaceWith( document.adoptNode( view.main ) );
 
   const loaded = new Set( [ ...document.scripts ].map( ( script ) => script.src ) );
@@ -136,14 +152,14 @@ function show( view, url, push ) {
   ahead();
 }
 
-async function go( url, push ) {
+async function go( url ) {
   const mine = ++turn;
-  const busy = setTimeout( () => root.classList.add( 'alps-ln-loading' ), 150 );
+  const busy = setTimeout( () => mine === turn && root.classList.add( 'alps-ln-loading' ), 150 );
   try {
-    const view = views.get( url ) || parse( await load( url ) );
-    if ( mine === turn ) show( view, url, push );
+    const view = ready( url ) || parse( await load( url ), pages.get( url )?.at || Date.now() );
+    if ( mine === turn ) show( view, url, true );
   } catch {
-    if ( mine === turn ) push ? location.assign( url ) : location.reload();
+    if ( mine === turn ) location.assign( url );
   } finally {
     clearTimeout( busy );
     if ( mine === turn ) root.classList.remove( 'alps-ln-loading' );
@@ -153,29 +169,36 @@ async function go( url, push ) {
 const saving = () => navigator.connection?.saveData || /2g/.test( navigator.connection?.effectiveType || '' );
 
 /**
- * Loads the neighbouring lessons, then the rest of the quarter, one page at a
- * time so that the server never renders more than one per visitor. Signed-in
- * users get uncached pages, so for them only the neighbours.
+ * The page to load ahead next: the lesson the visitor points at, the
+ * neighbours, then the rest of the quarter. Signed-in users get uncached pages,
+ * so for them not the rest.
  */
-let round = 0;
+let wanted = '';
+const upcoming = () => {
+  const links = saving() ? [] : [ 'next', 'prev' ].map( ( rel ) => document.querySelector( `.alps-ln a[rel="${ rel }"]` ) );
+  if ( links.length && ! signedIn ) links.push( ...document.querySelectorAll( LESSONS ) );
+  return [ wanted, ...links.map( address ) ].find( ( url ) => url && url !== current && ! fresh( pages, url ) && ! fresh( views, url ) );
+};
+
+/** One page at a time, so that the server never renders more than one per visitor. */
+let running = false;
 async function ahead() {
-  const mine = ++round;
-  if ( saving() ) return;
-  const links = [ 'next', 'prev' ].map( ( rel ) => document.querySelector( `.alps-ln a[rel="${ rel }"]` ) );
-  if ( ! document.body.classList.contains( 'logged-in' ) ) links.push( ...document.querySelectorAll( LESSONS ) );
-  for ( const url of new Set( links.map( address ).filter( Boolean ) ) ) {
-    if ( mine !== round || document.hidden ) return;
-    try {
-      await load( url );
-    } catch {
-      return; // Offline or a busy server.
-    }
+  if ( running ) return;
+  running = true;
+  try {
+    for ( let url; ! document.hidden && ( url = upcoming() ); ) await load( url );
+  } catch {
+    wanted = ''; // Offline or a busy server.
   }
+  running = false;
 }
 
 const soon = ( event ) => {
   const url = address( event.target.closest?.( LINKS ) );
-  if ( url && ( event.type !== 'pointerover' || ! saving() ) ) load( url ).catch( () => {} );
+  if ( ! url || ( event.type === 'pointerover' && saving() ) ) return;
+  wanted = url;
+  // A pressed link is about to be opened: no waiting in line.
+  event.type === 'pointerdown' ? load( url ).catch( () => {} ) : ahead();
 };
 
 if ( document.querySelector( 'main' ) && window.DOMParser && window.fetch ) {
@@ -184,14 +207,24 @@ if ( document.querySelector( 'main' ) && window.DOMParser && window.fetch ) {
     const url = address( event.target.closest?.( LINKS ) );
     if ( ! url ) return;
     event.preventDefault();
-    go( url, true );
+    go( url );
   } );
-  window.addEventListener( 'popstate', () => {
+  // Before the listeners of other scripts (capture), at once: visitor statistics
+  // read the title and the page's ID on this same event.
+  window.addEventListener( 'popstate', ( event ) => {
     const url = key( location.href );
-    if ( url !== current ) return go( url, false );
-    turn++; // Back before the clicked page came.
+    turn++; // A clicked page that has not come yet is no longer wanted.
     root.classList.remove( 'alps-ln-loading' );
-  } );
+    if ( url === current ) return;
+    try {
+      const view = ready( url );
+      if ( ! view ) throw new Error( 'not in memory' );
+      show( view, url, false );
+    } catch {
+      event.stopImmediatePropagation();
+      location.reload();
+    }
+  }, true );
   window.addEventListener( 'pagehide', () => { history.scrollRestoration = 'auto'; } );
   [ 'pointerover', 'pointerdown', 'focusin' ].forEach( ( type ) => document.addEventListener( type, soon, { passive: true } ) );
   document.addEventListener( 'visibilitychange', () => document.hidden || ahead() );

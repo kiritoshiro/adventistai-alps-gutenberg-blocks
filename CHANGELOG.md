@@ -6,7 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 ## [3.12.0]
 
 ### Added
-- Links in Pamokų sąrašas and Pamokų navigacija open without a page reload: only the page's content is replaced, the address, title, Back and Forward work as usual. The page loads the lessons of the quarter in the background, one after another (the next and previous one first; on slow connections or with data saving only a pointed-at or pressed one; signed-in users only the next and previous one), and keeps them in memory for 30 minutes, so they also open without a connection. A page that cannot be shown this way opens normally. This replaces the prefetching on hover from 3.10.0.
+- Links in Pamokų sąrašas and Pamokų navigacija open without a page reload: only the page's content is replaced, the address, title, Back and Forward work as usual. The page loads the lessons of the quarter in the background, one after another (the next and previous one first; on slow connections or with data saving only a pointed-at or pressed one; signed-in users only those two and one they point at), and keeps them in memory for 30 minutes (signed-in users: one minute), so they also open without a connection. A page that cannot be shown this way opens normally. This replaces the prefetching on hover from 3.10.0.
 
 ## [3.11.0]
 
