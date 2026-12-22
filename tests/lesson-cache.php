@@ -14,8 +14,8 @@ function get_permalink($p) { $id = is_object($p) ? $p->ID : $p; return get_post(
 function has_block($name, $post) { return false !== strpos($post->post_content, '<!-- wp:' . $name); }
 function wp_next_scheduled($hook, $args) { return in_array([$hook, $args], $GLOBALS['cron'], true); }
 function wp_schedule_single_event($time, $hook, $args) { $GLOBALS['cron'][] = [$hook, $args]; }
-function wp_remote_get($url, $args) { $GLOBALS['got'][] = $url; return $GLOBALS['down'] ?? false; }
-function is_wp_error($r) { return true === $r; }
+function wp_remote_get($url, $args) { $GLOBALS['got'][] = $url; return $GLOBALS['code'] ?? 200; }
+function wp_remote_retrieve_response_code($r) { return $r; }
 class WP_Query {
     public $posts;
     public function __construct($args) {
@@ -63,7 +63,7 @@ check('another page adds nothing', $purge(8) === [] && $purge(404) === []);
 
 $cache->warm($u(1, 2));
 check('loads every address', $GLOBALS['got'] === $u(1, 2));
-$GLOBALS['down'] = true;
+$GLOBALS['code'] = 503;
 $cache->warm($u(4, 5));
 check('stops when the site does not answer', $GLOBALS['got'] === $u(1, 2, 4));
 

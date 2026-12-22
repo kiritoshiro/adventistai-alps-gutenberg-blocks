@@ -82,8 +82,8 @@ class LessonCache
     public function warm($urls)
     {
         foreach ((array) $urls as $url) {
-            if (is_wp_error(wp_remote_get($url, ['timeout' => 10]))) {
-                return; // The site does not answer: do not hold WP-Cron.
+            if (200 !== wp_remote_retrieve_response_code(wp_remote_get($url, ['timeout' => 10]))) {
+                return; // The site is down or failing: do not hold WP-Cron.
             }
         }
     }
