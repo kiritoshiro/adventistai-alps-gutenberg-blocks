@@ -245,15 +245,7 @@ class LessonNavBlock
             // A quarter's only entry links to the quarter page once, on the left.
             return $out . self::step($prev, 'prev', 'alps-ln__step', $page) . self::step($next, 'next', 'alps-ln__step', $prev ? $page : 0) . '</nav>';
         }
-        $numbered = count(array_filter($items, function ($i) { return $i['number'] > 0; }));
-        $here = false === $at ? null : $items[$at];
-        $position = ! $here ? '' : ($here['number']
-            /* translators: 1: lesson number, 2: number of lessons */
-            ? sprintf(__('%1$d pamoka iš %2$d', 'alps-gutenberg-blocks'), $here['number'], $numbered)
-            : __('Įžanga', 'alps-gutenberg-blocks'));
-
-        $out .= '<div class="alps-ln__head">' . ('' !== $position ? '<p class="alps-ln__position u-theme--color--dark">' . esc_html($position) . '</p>' : '')
-            . ('' !== $heading ? '<p class="alps-ln__quarter">' . $heading . '</p>' : '') . '</div>';
+        $out .= '' !== $heading ? '<div class="alps-ln__head"><p class="alps-ln__quarter">' . $heading . '</p></div>' : '';
         return $out . self::rows($items, $postId) . '</nav>';
     }
 }

@@ -84,7 +84,6 @@
 }
 
 .alps-ln.alps-ln .alps-ln__quarter {
-	margin-top: 4px !important;
 	font-size: 1.0625rem;
 	font-weight: 700;
 	line-height: 1.35;
@@ -92,6 +91,10 @@
 	a:hover {
 		color: var(--alps-ln-accent) !important;
 	}
+}
+
+.alps-ln.alps-ln .alps-ln__position + .alps-ln__quarter {
+	margin-top: 4px !important;
 }
 
 // Previous and next
