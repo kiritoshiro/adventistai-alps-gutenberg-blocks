@@ -20,6 +20,8 @@ const key = ( url ) => {
   return origin + pathname + search;
 };
 const code = ( script ) => script.src || script.textContent.trim();
+const files = ( doc ) => [ ...doc.querySelectorAll( STYLES ) ].filter( ( style ) => style.href && ! style.closest( 'main' ) ).map( ( style ) => style.href ).join();
+const FILES = files( document ); // As the page came: a script may add its own later.
 const signature = ( style ) => style.href || style.textContent.trim();
 
 const pages = new Map(); // address → { at, html: Promise, text once it came }
@@ -101,9 +103,7 @@ function parse( html, at ) {
 
   const view = describe( doc, main );
   // Style sheet files stay where they are: the same ones, in the same order.
-  const files = [ ...document.querySelectorAll( STYLES ) ].map( ( style ) => style.href );
-  const places = view.styles.filter( ( style ) => style.href ).map( ( style ) => files.indexOf( style.href ) );
-  if ( places.some( ( place, i ) => place < 0 || place < places[ i - 1 ] ) ) throw new Error( 'other style sheets' );
+  if ( files( doc ) !== FILES ) throw new Error( 'other style sheets' );
   // Scripts of this plugin's other blocks, such as the video list of a quarter page.
   const scripts = [ ...doc.querySelectorAll( 'script[src][id^="alps-gb"]' ) ].map( ( script ) => script.src );
   return { ...view, scripts, at };

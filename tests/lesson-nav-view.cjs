@@ -231,8 +231,8 @@ module.exports = (async () => {
     assert.equal(document.title, 'Lesson 3');
     assert.equal(left.length, 1, 'a page the user may not edit opens normally');
   }
-  for (const [what, html] of [['a missing page', undefined], ['a page without the navigation', '<main><h1>x</h1></main>'], ['another style sheet', page(3, { head: '<link rel="stylesheet" href="/new.css">' })], ['style sheets in another order', page(3, { head: '<link rel="stylesheet" href="/2.css"><link rel="stylesheet" href="/1.css">' })], ['a script not run yet', page(3, { main: '<script>window.other = 1</script>' })], ['an embedded frame', page(3, { main: '<iframe src="about:blank"></iframe>' })], ['a broken hidden e-mail address', page(3, { main: '<span data-cfemail=""></span>' })]]) {
-    const { document, left, click } = await open({ ...pages, '/l3/': html }, page(2, { head: /order/.test(what) ? '<link rel="stylesheet" href="/1.css"><link rel="stylesheet" href="/2.css">' : '' }));
+  for (const [what, html] of [['a missing page', undefined], ['a page without the navigation', '<main><h1>x</h1></main>'], ['another style sheet', page(3, { head: '<link rel="stylesheet" href="/new.css">' })], ['style sheets in another order', page(3, { head: '<link rel="stylesheet" href="/2.css"><link rel="stylesheet" href="/1.css">' })], ['a style sheet less', page(3)], ['a script not run yet', page(3, { main: '<script>window.other = 1</script>' })], ['an embedded frame', page(3, { main: '<iframe src="about:blank"></iframe>' })], ['a broken hidden e-mail address', page(3, { main: '<span data-cfemail=""></span>' })]]) {
+    const { document, left, click } = await open({ ...pages, '/l3/': html }, page(2, { head: /order|less/.test(what) ? '<link rel="stylesheet" href="/1.css"><link rel="stylesheet" href="/2.css">' : '' }));
     await click('a[rel=next]');
     assert.equal(document.title, 'Lesson 2');
     assert.equal(left.length, 1, what + ' opens normally');
