@@ -215,3 +215,5 @@ if ( document.readyState === 'loading' ) {
 } else {
 	init();
 }
+// Lesson navigation shows another page without a reload.
+document.addEventListener( 'alps-gb:page', init );

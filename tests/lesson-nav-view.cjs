@@ -1,0 +1,116 @@
+// Behaviour of the lesson navigation's front-end script (dist/lesson-nav.js): a
+// click swaps <main>, Back brings the page back, anything odd opens normally.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { JSDOM } = require('jsdom');
+
+const script = fs.readFileSync(path.join(__dirname, '../dist/lesson-nav.js'), 'utf8');
+const SITE = 'https://example.test';
+const share = '<div class="js-hover">share</div><script>window.shared = 1</script>';
+const page = (n, { main = '', head = '', body = '', classes = '' } = {}) => `<!doctype html><html><head><title>Lesson ${n}</title>
+  <link rel="canonical" href="${SITE}/l${n}/"><style id="a">a{}</style>${head}<style id="z">z{}</style></head>
+  <body class="postid-${n} ${classes}"><header>menu</header><main><h1>Lesson ${n}</h1>
+  <nav class="alps-ln alps-ln--pager"><a rel="prev" href="/l${n - 1}/">p</a><a rel="next" href="/l${n + 1}/">n</a></nav>
+  <nav class="alps-ln alps-ln--list"><ol class="alps-ln__rows">${[1, 2, 3, 4, 5].map(i => `<li><a href="/l${i}/"><span>${i}</span></a></li>`).join('')}</ol></nav>
+  <nav class="alps-ln alps-ln--quarters"><ol class="alps-ln__rows"><li><a id="q" href="/q/">q</a></li></ol></nav>
+  <a id="other" href="/other/">x</a>${share}${main}</main>${body}</body></html>`;
+const hide = text => [0x5a, ...Buffer.from(text).map(b => b ^ 0x5a)].map(b => b.toString(16).padStart(2, '0')).join('');
+const tick = (ms = 0) => new Promise(resolve => setTimeout(resolve, ms));
+
+async function open(pages, first = page(2)) {
+  const dom = new JSDOM(first, { url: SITE + '/l2/', runScripts: 'outside-only', pretendToBeVisual: true });
+  const { window } = dom;
+  Object.assign(window, { TextDecoder, Uint8Array });
+  const asked = [], events = [], left = [];
+  let active = 0, most = 0;
+  window.scrollTo = ({ top }) => { window.scrollY = top; };
+  window.fetch = async (url) => {
+    asked.push(new URL(url).pathname);
+    most = Math.max(most, ++active);
+    await tick(2);
+    active--;
+    const html = pages[new URL(url).pathname];
+    return { ok: html !== undefined, url, headers: { get: () => 'text/html; charset=UTF-8' }, text: async () => html };
+  };
+  window.document.addEventListener('alps-gb:page', () => events.push(window.document.title));
+  // jsdom cannot navigate: it reports the attempt instead.
+  dom.virtualConsole.removeAllListeners?.('jsdomError');
+  dom.virtualConsole.on('jsdomError', (e) => { if (/navigation/i.test(e.message)) left.push(1); else throw e; });
+  window.VTrackConfig = { objectId: '2' };
+  window.eval(script);
+  const click = async (selector, init = {}) => {
+    const event = new window.MouseEvent('click', { bubbles: true, cancelable: true, ...init });
+    const target = window.document.querySelector(selector);
+    window.document.addEventListener('click', (e) => { click.taken = e.defaultPrevented; e.preventDefault(); }, { once: true });
+    target.dispatchEvent(event);
+    await tick(20);
+    return click.taken;
+  };
+  return { window, document: window.document, asked, events, left, click, most: () => most };
+}
+
+module.exports = (async () => {
+  const pages = { '/l1/': page(1), '/l2/': page(2), '/l3/': page(3, { head: '<style id="m">m{}</style>', main: '<noscript><i></i></noscript><a id="mail" href="/cdn-cgi/l/email-protection#' + hide('?subject=ž') + '">e</a><p id="to"><span class="__cf_email__" data-cfemail="' + hide('a@b.lt') + '">[x]</span></p>', body: '<script id="alps-gb-video-js" src="/v.js"></script>' }), '/l4/': page(4), '/l5/': page(5) };
+  {
+    const { window, document, asked, events, click } = await open(pages);
+    const first = document.querySelector('main');
+    window.scrollY = 300;
+    assert.equal(await click('a[rel=next]'), true, 'the click is taken over');
+    assert.equal(document.querySelector('h1').textContent, 'Lesson 3');
+    assert.equal(document.title, 'Lesson 3');
+    assert.equal(window.location.pathname, '/l3/');
+    assert.equal(document.body.className.trim(), 'postid-3');
+    assert.equal(document.querySelector('link[rel=canonical]').href, SITE + '/l3/');
+    assert.equal(window.VTrackConfig.objectId, '3', 'the statistics get the new page');
+    assert.equal(window.scrollY, 0);
+    assert.equal(document.activeElement, document.querySelector('h1'));
+    assert.deepEqual([...document.querySelectorAll('style')].map(s => s.id), ['a', 'm', 'z'], 'a new style keeps its place');
+    assert.equal(document.querySelector('noscript'), null);
+    assert.equal(document.querySelector('#mail').getAttribute('href'), 'mailto:?subject=ž', 'Cloudflare\'s hidden addresses are shown');
+    assert.equal(document.querySelector('#to').textContent, 'a@b.lt');
+    assert.equal(document.scripts.length, 2, 'the script of another block is added');
+    assert.deepEqual(events, ['Lesson 3']);
+    assert.equal(document.querySelector('header').textContent, 'menu');
+
+    const menu = document.querySelector('.js-hover');
+    menu.dispatchEvent(new window.MouseEvent('mouseenter'));
+    assert(menu.classList.contains('this-is-active'), 'the share menu opens');
+    menu.dispatchEvent(new window.MouseEvent('mouseleave'));
+    assert(!menu.classList.contains('this-is-active'));
+
+    window.history.back();
+    await tick(30);
+    assert.equal(document.querySelector('main'), first, 'Back shows the same page again, with its state');
+    assert.equal(window.scrollY, 300);
+    assert.equal(document.title, 'Lesson 2');
+    assert(asked.every(p => /^\/l\d\/$/.test(p)));
+  }
+  {
+    const { click, asked } = await open(pages);
+    assert.equal(await click('a[rel=next]', { ctrlKey: true }), false, 'a new tab stays the browser\'s');
+    assert.equal(await click('#other'), false, 'other links too');
+    assert.deepEqual(asked, []);
+  }
+  {
+    const { document, asked, most, left } = await open(pages);
+    await tick(1200);
+    assert.deepEqual(asked, ['/l3/', '/l1/', '/l4/', '/l5/'], 'neighbours first, then the quarter; not the other quarters');
+    assert.equal(most(), 1, 'one at a time');
+    assert.equal(document.title, 'Lesson 2');
+    assert.equal(left.length, 0);
+  }
+  {
+    const { asked } = await open(pages, page(2, { classes: 'logged-in' }));
+    await tick(1200);
+    assert.deepEqual(asked, ['/l3/', '/l1/'], 'signed-in users: only the neighbours');
+  }
+  for (const [what, html] of [['a missing page', undefined], ['a page without the navigation', '<main><h1>x</h1></main>'], ['another style sheet', page(3, { head: '<link rel="stylesheet" href="/new.css">' })], ['a script not run yet', page(3, { main: '<script>window.other = 1</script>' })], ['an embedded frame', page(3, { main: '<iframe src="about:blank"></iframe>' })], ['a broken hidden e-mail address', page(3, { main: '<span data-cfemail=""></span>' })]]) {
+    const { document, left, click } = await open({ ...pages, '/l3/': html });
+    await click('a[rel=next]');
+    assert.equal(document.title, 'Lesson 2');
+    assert.equal(left.length, 1, what + ' opens normally');
+  }
+  console.log('PASS lesson navigation without a reload');
+})();
+module.exports.catch((error) => { console.error(error); process.exit(1); });

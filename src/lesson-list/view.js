@@ -36,7 +36,8 @@ const openDialog = ( frame ) => {
   dialog.showModal();
 };
 
-document.querySelectorAll( '.alps-ll [data-alps-ll-video]' ).forEach( ( link ) => {
+const setUp = ( link ) => {
+  link.setAttribute( 'data-ready', '' );
   const id = link.getAttribute( 'data-alps-ll-video' );
   const inline = link.hasAttribute( 'data-alps-ll-inline' );
   if ( ! /^[A-Za-z0-9_-]{11}$/.test( id ) || ( ! inline && ! window.HTMLDialogElement ) ) return;
@@ -55,4 +56,8 @@ document.querySelectorAll( '.alps-ll [data-alps-ll-video]' ).forEach( ( link ) =
     link.replaceWith( frame );
     frame.focus();
   } );
-} );
+};
+const init = () => document.querySelectorAll( '.alps-ll [data-alps-ll-video]:not([data-ready])' ).forEach( setUp );
+init();
+// Lesson navigation shows another page without a reload.
+document.addEventListener( 'alps-gb:page', init );

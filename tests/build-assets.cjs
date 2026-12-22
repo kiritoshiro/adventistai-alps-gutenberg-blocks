@@ -75,6 +75,7 @@ assert(lnStyle.includes(':has(:focus-visible) .is-upcoming .alps-ln__row-text'),
 assert(fs.readFileSync(path.join(root, 'dist/lesson-list.css'), 'utf8').includes('.alps-ll:not(.alps-ll--single)'), 'A lesson post with a video keeps its text before the side column');
 // The workflows run only this file, so the player's behaviour test runs from here.
 require('./lesson-list-view.cjs');
+require('./lesson-nav-view.cjs');
 // Exercise the real editor function: opening does not mutate saved content and
 // controls update only their attributes. The server preview receives the settings.
 const bookDefaults = Object.fromEntries(Object.entries(books.attributes).map(([key, value]) => [key, value.default]));

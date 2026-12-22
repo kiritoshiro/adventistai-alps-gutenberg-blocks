@@ -53,6 +53,7 @@ $GLOBALS['posts'] = [
 
 require dirname(__DIR__) . '/src/lesson-list/class-lesson-list-block.php';
 require dirname(__DIR__) . '/src/lesson-list/class-lesson-videos.php';
+require dirname(__DIR__) . '/src/lesson-nav/class-lesson-nav-block.php';
 use ALPS\Gutenberg\Blocks\LessonListBlock;
 $raw = new LessonListBlock();
 // Most checks are about the list, so they get a category unless they set one.
@@ -88,7 +89,7 @@ check('labelled text is plain and decoded', LessonListBlock::labelled($lesson('S
 $html = $block->render(['category' => '92', 'layout' => 'side']);
 check('category ID becomes cat', WP_Query::$last['cat'] === 92 && ! isset(WP_Query::$last['category_name']));
 check('only published posts by default', WP_Query::$last['post_status'] === 'publish' && strpos($html, 'Žmogaus Sūnus') === false);
-check('side: the stylesheet and, for its videos, the view script are enqueued', array_values(array_unique($GLOBALS['enqueued'])) === ['alps-gb-lesson-list', 'alps-gb-lesson-list-view']);
+check('side: the stylesheet and, for its videos, its view script and the navigation script are enqueued', array_values(array_unique($GLOBALS['enqueued'])) === ['alps-gb-lesson-list', 'alps-gb-lesson-nav-view', 'alps-gb-lesson-list-view']);
 check('side: dark introduction card first, title without "Įžanga –"', strpos($html, 'alps-ll__intro u-theme--border-color--dark--left">') < strpos($html, 'alps-ll__list') && strpos($html, '>Didžiosios apokaliptinės pranašystės</a></h2>') !== false && strpos($html, '<h2 class="alps-ll__title" data-bible-skip>') !== false && strpos($html, '<h3') === false);
 check('introduction text from its first long paragraph', strpos($html, 'Šiais metais sulaukėme ypatingos sukakties.') !== false);
 check('lessons sorted by number', strpos($html, 'Apokaliptinių pranašysčių aiškinimas') < strpos($html, 'Danieliaus 2 ir Danieliaus 7'));
@@ -167,7 +168,6 @@ function wp_remote_head($url, $args) { preg_match('~/vi/(.{11})/~', $url, $m); $
 function wp_remote_retrieve_response_code($r) { return $r; }
 function get_post($id) { foreach ($GLOBALS['posts'] as $p) { if ($p->ID === $id) { return $p; } } return null; }
 function do_action($hook, $id) { $GLOBALS['fired'][] = [$hook, $id]; }
-require dirname(__DIR__) . '/src/lesson-nav/class-lesson-nav-block.php';
 eval('namespace ALPS\\Gutenberg\\Blocks; class LessonCache { const CHANGED = "alps_gb_lesson_changed"; }');
 $videos = new ALPS\Gutenberg\Blocks\LessonVideos();
 $media = function () use ($block) { return $block->render(['layout' => 'media']); };
