@@ -62,7 +62,7 @@ const documentStub = { readyState: 'complete', documentElement: { lang: 'lt-LT' 
 const windowStub = { matchMedia: () => ({ matches: false }), addEventListener() {}, innerHeight: 800, scrollY: 0 };
 vm.runInNewContext(view, { window: windowStub, document: documentStub, URLSearchParams, Intl, Date, Math, getComputedStyle: () => ({}) }, { timeout: 5000 });
 listeners.click({ target: cards[1] });
-assert.equal(player.child.src, 'https://www.youtube-nocookie.com/embed/v2aaaaaaaaa?autoplay=1&playsinline=1&rel=0&playlist=v3aaaaaaaaa%2Cv1aaaaaaaaa', 'Clicking a card plays it, then the following videos');
+assert.equal(player.child.src, 'https://www.youtube-nocookie.com/embed/v2aaaaaaaaa?autoplay=1&playsinline=1&rel=0&playlist=v2aaaaaaaaa%2Cv3aaaaaaaaa%2Cv1aaaaaaaaa', 'Clicking a card plays it, then the following videos');
 assert.equal(player.child.referrerPolicy, 'strict-origin-when-cross-origin');
 // Lesson list front end: the hero video plays in place, with a referrer (YouTube error 153).
 const llView = fs.readFileSync(path.join(root, 'dist/lesson-list.js'), 'utf8');
