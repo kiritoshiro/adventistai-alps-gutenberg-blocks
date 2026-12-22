@@ -30,11 +30,11 @@ let since = Date.now(); // when the shown page came from the server
 let turn = 0;
 
 /** The ID of this entry of the tab's history: one address can be there twice. */
-const visit = () => {
-  if ( ! history.state?.alpsLn ) history.replaceState( { ...history.state, alpsLn: Math.random().toString( 36 ).slice( 2 ) }, '' );
+const visit = ( id = Math.random().toString( 36 ).slice( 2 ) ) => {
+  if ( ! history.state?.alpsLn ) history.replaceState( { ...history.state, alpsLn: id }, '' );
   return history.state.alpsLn;
 };
-let entry = history.state?.alpsLn;
+let entry;
 
 const fresh = ( map, url ) => {
   map.forEach( ( { at }, old ) => Date.now() - at < KEEP || map.delete( old ) );
@@ -119,6 +119,8 @@ function restyle( styles ) {
       same = document.importNode( style, true );
       same.dataset.alpsLn = '';
       last ? last.after( same ) : document.head.prepend( same );
+    } else if ( last && same.matches( OWN ) && last.compareDocumentPosition( same ) & Node.DOCUMENT_POSITION_PRECEDING ) {
+      last.after( same );
     }
     last = same;
   } );
@@ -132,7 +134,6 @@ const ready = ( url ) => {
 
 function show( view, url, push ) {
   const old = document.querySelector( 'main' );
-  if ( push ) entry = visit();
   scrolls.set( entry, window.scrollY );
   // A player would start again by itself when the page comes back.
   old.querySelector( 'iframe' ) ? views.delete( current ) : views.set( current, { ...describe( document, old ), at: since } );
@@ -140,7 +141,10 @@ function show( view, url, push ) {
   document.title = view.title;
   // The visitor statistics plugin counts the new address by this ID.
   if ( window.VTrackConfig ) window.VTrackConfig.objectId = ( view.classes.match( /\b(?:postid|page-id)-(\d+)/ ) || [] )[ 1 ] || '';
-  if ( push ) history.pushState( null, '', url );
+  if ( push ) {
+    visit( entry ); // Another script may have replaced the state.
+    history.pushState( null, '', url );
+  }
   entry = visit();
   history.scrollRestoration = 'manual';
   current = url;
@@ -166,7 +170,6 @@ function show( view, url, push ) {
   const title = view.main.querySelector( 'h1' );
   if ( title ) {
     title.tabIndex = -1;
-    title.style.outline = 'none';
     title.focus( { preventScroll: true } );
   }
   ahead();
@@ -222,6 +225,9 @@ const soon = ( event ) => {
 };
 
 if ( document.querySelector( 'main' ) && window.DOMParser && window.fetch ) {
+  entry = visit();
+  // Known before a click on an anchor makes a new entry and jumps.
+  window.addEventListener( 'scroll', () => scrolls.set( entry, window.scrollY ), { passive: true } );
   document.addEventListener( 'click', ( event ) => {
     if ( event.defaultPrevented || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey ) return;
     const url = address( event.target.closest?.( LINKS ) );
@@ -236,7 +242,10 @@ if ( document.querySelector( 'main' ) && window.DOMParser && window.fetch ) {
     turn++; // A clicked page that has not come yet is no longer wanted.
     root.classList.remove( 'alps-ln-loading' );
     if ( url === current ) {
+      // Between the anchors of one page.
+      const known = event.state?.alpsLn;
       entry = visit();
+      if ( known && scrolls.has( entry ) ) window.scrollTo( { top: scrolls.get( entry ), behavior: 'instant' } );
       return;
     }
     try {

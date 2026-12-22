@@ -31,7 +31,7 @@ function relativeDates( root ) {
 	const units = [ [ 'year', 365 ], [ 'month', 30 ], [ 'week', 7 ], [ 'day', 1 ] ];
 	root.querySelectorAll( 'time[datetime]' ).forEach( ( time ) => {
 		const days = Math.floor( ( Date.now() - Date.parse( time.dateTime ) ) / 86400000 );
-		if ( ! ( days >= 0 ) ) {
+		if ( ! ( days >= 0 ) || time.title ) {
 			return;
 		}
 		const [ unit, size ] = units.find( ( [ , length ] ) => days >= length ) || [ 'day', 1 ];
@@ -99,8 +99,16 @@ function setUp( root ) {
 	const nowTitle = root.querySelector( '.alps-ytc__now-title' );
 	const watch = root.querySelector( '.alps-ytc__watch' );
 	let playing = '';
-	// Lesson navigation throws a page with a player away: nothing of it may stay.
+	// Lesson navigation takes a page away, perhaps for good: nothing of the
+	// block may stay behind. When the page comes back, init() sets it up again.
 	const gone = new AbortController();
+	const { signal } = gone;
+	document.addEventListener( 'alps-gb:page', () => {
+		if ( ! root.isConnected ) {
+			gone.abort();
+			delete root.dataset.ready;
+		}
+	}, { signal } );
 
 	function mark( id ) {
 		cards.forEach( ( card ) => {
@@ -136,8 +144,7 @@ function setUp( root ) {
 		player.replaceChildren( frame );
 		mark( id );
 		if ( first ) {
-			keepScrollAfterFullscreen( player, gone.signal );
-			document.addEventListener( 'alps-gb:page', () => root.isConnected || gone.abort(), { signal: gone.signal } );
+			keepScrollAfterFullscreen( player, signal );
 		}
 	}
 
@@ -153,7 +160,7 @@ function setUp( root ) {
 				player.scrollIntoView( { behavior: scrollBehavior(), block: 'start' } );
 			}
 		}
-	} );
+	}, { signal } );
 
 	relativeDates( root );
 
@@ -196,17 +203,17 @@ function setUp( root ) {
 			const direction = getComputedStyle( track ).direction === 'rtl' ? -1 : 1;
 			track.scrollBy( { left: Number( arrow.dataset.step ) * direction * track.clientWidth * 0.9, behavior: scrollBehavior() } );
 		}
-	} );
-	track.addEventListener( 'scroll', schedule, { passive: true } );
+	}, { signal } );
+	track.addEventListener( 'scroll', schedule, { passive: true, signal } );
 	// Measure after layout instead of during start-up (the dates above just
 	// changed the text): a ResizeObserver reports once layout is done, and
 	// again whenever the row changes size.
 	if ( window.ResizeObserver ) {
 		const observer = new ResizeObserver( schedule );
 		observer.observe( track );
-		gone.signal.addEventListener( 'abort', () => observer.disconnect() );
+		signal.addEventListener( 'abort', () => observer.disconnect() );
 	} else {
-		window.addEventListener( 'resize', schedule );
+		window.addEventListener( 'resize', schedule, { signal } );
 		schedule();
 	}
 }

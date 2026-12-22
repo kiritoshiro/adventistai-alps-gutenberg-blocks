@@ -52,7 +52,7 @@ async function open(pages, first = page(2), { slow = {}, before } = {}) {
 }
 
 module.exports = (async () => {
-  const pages = { '/l1/': page(1), '/l2/': page(2), '/l3/': page(3, { head: '<style id="m-inline-css">m{}</style><style id="n-inline-css">n{}</style>', main: '<noscript><i></i></noscript><a id="mail" href="/cdn-cgi/l/email-protection#' + hide('?subject=ž') + '">e</a><p id="to"><span class="__cf_email__" data-cfemail="' + hide('a@b.lt') + '">[x]</span></p>', body: '<script id="alps-gb-video-js" src="/v.js"></script>' }), '/l4/': page(4), '/l5/': page(5) };
+  const pages = { '/l1/': page(1), '/l2/': page(2), '/l3/': page(3, { head: '<style id="m-inline-css">m{}</style><style id="n-inline-css">n{}</style>', main: '<noscript><i></i></noscript><a id="mail" href="/cdn-cgi/l/email-protection#' + hide('?subject=ž') + '">e</a><p id="to"><span class="__cf_email__" data-cfemail="' + hide('a@b.lt') + '">[x]</span></p>', body: '<script id="alps-gb-video-js" src="/v.js"></script>' }), '/l4/': page(4).replace(/(<style id="a.*?<\/style>)(<style id="z.*?<\/style>)/, '$2$1'), '/l5/': page(5) };
   {
     const { window, document, asked, events, click } = await open(pages);
     const first = document.querySelector('main');
@@ -92,6 +92,16 @@ module.exports = (async () => {
     await tick(30);
     assert.equal(styles(), 'a m n z ', 'and come back with it; a style added by a script stays');
     added.remove();
+    // The other lesson prints the same styles in another order.
+    await click('a[rel=next]');
+    assert.equal(styles(), 'z a', 'the order is the shown page\'s');
+    window.history.back();
+    await tick(30);
+    assert.equal(styles(), 'a m n z');
+    window.history.back();
+    await tick(30);
+    window.history.forward();
+    await tick(30);
     assert(asked.every(p => /^\/l\d\/$/.test(p)));
   }
   {
@@ -181,6 +191,25 @@ module.exports = (async () => {
     assert.equal(window.history.state.other, 1, 'what others keep in the history stays');
   }
   {
+    // Back from an anchor of the shown page.
+    const { window, document, click } = await open(pages);
+    await click('a[rel=next]');
+    window.scrollY = 120;
+    window.dispatchEvent(new window.Event('scroll'));
+    window.location.hash = '#to';
+    await tick(10);
+    window.scrollY = 900;
+    window.dispatchEvent(new window.Event('scroll'));
+    window.history.back();
+    await tick(30);
+    assert.equal(window.location.hash, '');
+    assert.equal(document.title, 'Lesson 3');
+    assert.equal(window.scrollY, 120);
+    window.history.forward();
+    await tick(30);
+    assert.equal(window.scrollY, 900);
+  }
+  {
     const bar = n => `<div id="wp-admin-bar-edit"><a href="/edit/${n}">Edit</a></div>`;
     const { document, left, click } = await open({ ...pages, '/l3/': page(3, { body: bar(3) }) }, page(2, { classes: 'logged-in', body: bar(2) }));
     await click('a[rel=next]');
@@ -222,6 +251,29 @@ module.exports = (async () => {
     await awayAndBack();
     await tick(700);
     assert.deepEqual(moves, []);
+  }
+  {
+    // An unplayed one stops observing while its page is away and works again when it is back.
+    const { window } = new JSDOM('<main><div data-alps-ytc><time datetime="2020-01-01">2020</time><div class="alps-ytc__player"></div><div class="alps-ytc__track"><div><button class="alps-ytc__card" data-video="abcdefghijk"></button></div></div><div class="alps-ytc__nav"><button class="alps-ytc__arrow"></button><button class="alps-ytc__arrow"></button><i class="alps-ytc__count"></i></div></div></main>', { url: SITE, runScripts: 'outside-only' });
+    let observing = 0;
+    window.ResizeObserver = class { observe() { observing++; } disconnect() { observing--; } };
+    window.matchMedia = () => ({ matches: false });
+    window.eval(fs.readFileSync(path.join(__dirname, '../dist/youtube-channel.js'), 'utf8'));
+    const root = window.document.querySelector('[data-alps-ytc]');
+    const shown = () => window.document.dispatchEvent(new window.CustomEvent('alps-gb:page'));
+    assert.equal(observing, 1);
+    const date = root.querySelector('time').textContent;
+    root.remove();
+    shown();
+    assert.equal(observing, 0);
+    window.document.querySelector('main').append(root);
+    shown();
+    shown();
+    assert.equal(observing, 1);
+    assert.equal(root.querySelector('time').textContent, date);
+    assert.equal(root.querySelector('time').title, '2020');
+    root.querySelector('.alps-ytc__card').click();
+    assert.equal(root.querySelectorAll('iframe').length, 1, 'the block plays after coming back');
   }
   console.log('PASS lesson navigation without a reload');
 })();
