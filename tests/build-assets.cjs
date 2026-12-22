@@ -14,6 +14,7 @@ const external = JSON.parse(fs.readFileSync(path.join(root, 'src/external-posts/
 const podcast = JSON.parse(fs.readFileSync(path.join(root, 'src/podcast-season/block.json'), 'utf8'));
 const vienas = JSON.parse(fs.readFileSync(path.join(root, 'src/vienas-balsas/block.json'), 'utf8'));
 const lessons = JSON.parse(fs.readFileSync(path.join(root, 'src/lesson-list/block.json'), 'utf8'));
+const lessonNav = JSON.parse(fs.readFileSync(path.join(root, 'src/lesson-nav/block.json'), 'utf8'));
 const registered = new Map();
 const stub = new Proxy(function () { return stub; }, { get(target, key) { return Reflect.has(target, key) ? Reflect.get(target, key) : stub; } });
 const wp = {
@@ -26,8 +27,8 @@ wp.blockEditor = { useBlockProps: () => ({}), InspectorControls: stub, BlockCont
 const bundle = fs.readFileSync(path.join(root, 'dist/blocks.build.js'), 'utf8');
 vm.runInNewContext(bundle, { window: { wp }, wp, console, URL }, { timeout: 5000 });
 
-assert.deepEqual([...registered.keys()], [metadata.name, youtube.name, books.name, newspaper.name, external.name, podcast.name, vienas.name, lessons.name], 'All eight blocks register, nothing else');
-for (const data of [metadata, youtube, books, newspaper, external, podcast, vienas, lessons]) {
+assert.deepEqual([...registered.keys()], [metadata.name, youtube.name, books.name, newspaper.name, external.name, podcast.name, vienas.name, lessons.name, lessonNav.name], 'All nine blocks register, nothing else');
+for (const data of [metadata, youtube, books, newspaper, external, podcast, vienas, lessons, lessonNav]) {
   const block = registered.get(data.name);
   assert.equal(typeof block.edit, 'function', `${data.name} has an editor`);
   assert.equal(block.save(), null, `${data.name} is rendered in PHP`);
@@ -66,6 +67,8 @@ assert.equal(player.child.referrerPolicy, 'strict-origin-when-cross-origin');
 // Lesson list front end: the hero video plays in place, with a referrer (YouTube error 153).
 const llView = fs.readFileSync(path.join(root, 'dist/lesson-list.js'), 'utf8');
 assert(llView.length < 2500 && llView.includes('showModal') && llView.includes('youtube-nocookie.com/embed/') && llView.includes('strict-origin-when-cross-origin'), `Lesson list player is youtube-nocookie with a referrer (JS ${llView.length} B)`);
+const lnStyle = fs.readFileSync(path.join(root, 'dist/lesson-nav.css'), 'utf8');
+assert(lnStyle.length < 8000 && lnStyle.includes('.alps-ln--pager') && !/\$|@import|url\(/.test(lnStyle), `Lesson navigation CSS is compiled and small (${lnStyle.length} B)`);
 // The workflows run only this file, so the player's behaviour test runs from here.
 require('./lesson-list-view.cjs');
 // Exercise the real editor function: opening does not mutate saved content and

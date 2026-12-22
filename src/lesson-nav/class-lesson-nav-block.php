@@ -62,7 +62,7 @@ class LessonNavBlock
             return '<span class="' . $class . ' ' . $class . '--' . $direction . ' is-empty"></span>';
         }
         $label = 'prev' === $direction ? __('Ankstesnė', 'alps-gutenberg-blocks') : __('Kita', 'alps-gutenberg-blocks');
-        $text = '<span class="alps-ln__step-text"><span class="alps-ln__step-label">' . esc_html($label) . ' · ' . esc_html(self::name($item)) . '</span> '
+        $text = '<span class="alps-ln__step-text"><span class="alps-ln__step-label">' . esc_html($label) . '<span class="alps-ln__sep"> · </span><span class="alps-ln__step-name">' . esc_html(self::name($item)) . '</span></span> '
             . '<span class="alps-ln__step-title">' . esc_html($item['number'] ? $item['title'] : '') . '</span>'
             . ($item['upcoming'] ? ' <span class="alps-ln__soon">' . esc_html__('Netrukus', 'alps-gutenberg-blocks') . '</span>' : '') . '</span>';
         $inner = 'prev' === $direction ? self::arrow('prev') . $text : $text . self::arrow('next');
@@ -72,7 +72,7 @@ class LessonNavBlock
             : '<a class="' . $classes . '" href="' . esc_url($item['url']) . '" rel="' . $direction . '">' . $inner . '</a>';
     }
 
-    /** All lessons as rows with number, title and week. */
+    /** All lessons as rows with number and title. */
     private static function rows($items, $currentId)
     {
         $out = '<ol class="alps-ln__rows">';
@@ -81,8 +81,8 @@ class LessonNavBlock
             $inner = '<span class="alps-ln__num" aria-hidden="true">' . ($item['number'] ? (int) $item['number'] : 'Į') . '</span>'
                 . '<span class="alps-ln__row-text"><span class="alps-ln__sr">' . esc_html(self::name($item)) . ($item['number'] ? ': ' : '') . '</span>'
                 . '<span class="alps-ln__row-title">' . ($item['number'] ? esc_html($item['title']) : '<span aria-hidden="true">' . esc_html__('Įžanga', 'alps-gutenberg-blocks') . '</span>') . '</span>'
-                . ($item['week'] ? '<span class="alps-ln__row-week">' . esc_html($item['week'][0]) . '</span>' : '') . '</span>';
-            $out .= '<li class="alps-ln__row' . ($here ? ' is-here' : '') . ($item['upcoming'] ? ' is-upcoming' : '') . ($item['current'] ?? false ? ' is-week' : '') . '">'
+                . '</span>';
+            $out .= '<li class="alps-ln__row' . ($here ? ' is-here' : '') . ($item['upcoming'] ? ' is-upcoming' : '') . '">'
                 . ($item['upcoming'] ? '<span class="alps-ln__row-link">' . $inner . '</span>'
                     : '<a class="alps-ln__row-link" href="' . esc_url($item['url']) . '"' . ($here ? ' aria-current="page"' : '') . '>' . $inner . '</a>')
                 . '</li>';
@@ -90,26 +90,10 @@ class LessonNavBlock
         return $out . '</ol>';
     }
 
-    /** The lesson numbers as small squares. */
-    private static function numbers($items, $currentId)
-    {
-        $out = '<ol class="alps-ln__grid">';
-        foreach ($items as $item) {
-            $here = $item['id'] === $currentId;
-            $label = self::name($item) . ($item['number'] ? ': ' . $item['title'] : '') . ($item['upcoming'] ? ' (' . __('netrukus', 'alps-gutenberg-blocks') . ')' : '');
-            $class = 'alps-ln__cell' . ($here ? ' is-here u-theme--background-color--dark' : '') . ($item['upcoming'] ? ' is-upcoming' : '') . ($item['current'] ?? false ? ' is-week' : '') . ($item['number'] ? '' : ' is-intro');
-            $text = '<span aria-hidden="true">' . ($item['number'] ? (int) $item['number'] : esc_html__('Įžanga', 'alps-gutenberg-blocks')) . '</span><span class="alps-ln__sr">' . esc_html($label) . '</span>';
-            $out .= '<li' . ($item['number'] ? '' : ' class="alps-ln__intro"') . '>' . ($item['upcoming']
-                ? '<span class="' . $class . '" title="' . esc_attr($label) . '">' . $text . '</span>'
-                : '<a class="' . $class . '" href="' . esc_url($item['url']) . '" title="' . esc_attr($label) . '"' . ($here ? ' aria-current="page"' : '') . '>' . $text . '</a>') . '</li>';
-        }
-        return $out . '</ol>';
-    }
-
     public function render($attributes)
     {
         $attributes = is_array($attributes) ? $attributes : [];
-        $layout = in_array($attributes['layout'] ?? '', ['grid', 'list', 'bar', 'pager'], true) ? $attributes['layout'] : 'grid';
+        $layout = 'pager' === ($attributes['layout'] ?? '') ? 'pager' : 'list';
         $postId = (int) get_the_ID();
         $category = self::category($attributes, $postId);
         $items = [];
@@ -144,21 +128,8 @@ class LessonNavBlock
             ? sprintf(__('%1$d pamoka iš %2$d', 'alps-gutenberg-blocks'), $here['number'], $numbered)
             : __('Įžanga', 'alps-gutenberg-blocks'));
 
-        if ('bar' === $layout) {
-            return $out . self::step($prev, 'prev', 'alps-ln__step')
-                . '<details class="alps-ln__menu"><summary><span class="alps-ln__position">' . esc_html('' !== $position ? $position : $label) . '</span><span class="alps-ln__all">' . esc_html__('Visos pamokos', 'alps-gutenberg-blocks') . '</span></summary>'
-                . '<div class="alps-ln__panel">' . ('' !== $heading ? '<p class="alps-ln__quarter">' . $heading . '</p>' : '') . self::rows($items, $postId) . '</div></details>'
-                . self::step($next, 'next', 'alps-ln__step') . '</nav>';
-        }
         $out .= '<div class="alps-ln__head">' . ('' !== $position ? '<p class="alps-ln__position u-theme--color--dark">' . esc_html($position) . '</p>' : '')
             . ('' !== $heading ? '<p class="alps-ln__quarter">' . $heading . '</p>' : '') . '</div>';
-        if ('list' === $layout) {
-            return $out . self::rows($items, $postId) . '</nav>';
-        }
-        $out .= self::numbers($items, $postId);
-        if ($prev || $next) {
-            $out .= '<div class="alps-ln__steps">' . ($prev ? self::step($prev, 'prev', 'alps-ln__step') : '') . ($next ? self::step($next, 'next', 'alps-ln__step') : '') . '</div>';
-        }
-        return $out . '</nav>';
+        return $out . self::rows($items, $postId) . '</nav>';
     }
 }

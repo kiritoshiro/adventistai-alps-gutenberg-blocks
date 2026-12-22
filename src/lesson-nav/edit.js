@@ -15,10 +15,8 @@ export default function LessonNavEdit( { attributes, setAttributes, context } ) 
         <PanelBody title={ __( 'Navigacija', domain ) }>
           <SelectControl { ...fieldProps } label={ __( 'Išdėstymas', domain ) } value={ attributes.layout }
             options={ [
-              { label: __( 'Pamokų numeriai (šone)', domain ), value: 'grid' },
               { label: __( 'Pamokų sąrašas (šone)', domain ), value: 'list' },
-              { label: __( 'Juosta virš teksto', domain ), value: 'bar' },
-              { label: __( 'Ankstesnė ir kita (teksto pabaigoje)', domain ), value: 'pager' },
+              { label: __( 'Ankstesnė ir kita (virš teksto ir po juo)', domain ), value: 'pager' },
             ] }
             onChange={ set( 'layout' ) } />
           <TextControl { ...fieldProps } label={ __( 'Ketvirčio puslapis', domain ) }

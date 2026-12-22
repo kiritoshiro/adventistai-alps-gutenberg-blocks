@@ -14,6 +14,7 @@ for the ALPS theme on adventistai.lt. It provides these blocks:
 - **Podcast Season** (`alps-gutenberg-blocks/podcast-season`), one season of a podcast from its RSS feed: an audio player and the episode list. See [Podcast Season](#podcast-season).
 - **Vienas balsas** (`alps-gutenberg-blocks/vienas-balsas`), the "Vienas balsas 2027" campaign panel: a heading with a link, one to three project cards and a call-to-action card. See [Vienas balsas](#vienas-balsas).
 - **Pamokų sąrašas** (`alps-gutenberg-blocks/lesson-list`), the lessons of one Sabbath School quarter with week dates, readings, memory verse and each lesson's YouTube video. See [Pamokų sąrašas](#pamokų-sąrašas).
+- **Pamokų navigacija** (`alps-gutenberg-blocks/lesson-nav`), links between the lessons of a quarter for the lesson posts. See [Pamokų navigacija](#pamokų-navigacija).
 
 All are rendered in PHP. The editor script and stylesheet, and the front-end files of the blocks that have them, are built into `dist/`.
 
@@ -33,6 +34,7 @@ the editor can no longer edit it as those blocks. See `CHANGELOG.md`.
 | `src/podcast-season/` | Podcast Season: `block.json`, feed parsing, cache and render (`class-podcast-season-block.php`), editor (`edit.js`), front end (`view.js`, `style.scss`) |
 | `src/youtube-channel/` | YouTube Channel Videos: `block.json`, server render and API cache (`class-youtube-channel-block.php`), editor (`edit.js`), front end (`view.js`, `style.scss`) |
 | `src/lesson-list/` | Pamokų sąrašas: `block.json`, parsing and render (`class-lesson-list-block.php`), editor (`edit.js`), front end (`view.js`, `style.scss`) |
+| `src/lesson-nav/` | Pamokų navigacija: `block.json`, render (`class-lesson-nav-block.php`, uses `LessonListBlock`), editor (`edit.js`), `style.scss` |
 | `src/vienas-balsas/` | Vienas balsas: `block.json`, render and URL checks (`class-vienas-balsas-block.php`), editor (`edit.js`), front end (`style.scss`) |
 | `src/index.js` | Editor entry that registers all blocks |
 | `languages/` | Lithuanian strings for the server-rendered texts (`.l10n.php`, WordPress 6.5+) |
@@ -56,6 +58,7 @@ php tests/render-external-posts.php
 php tests/render-podcast-season.php
 php tests/render-vienas-balsas.php
 php tests/render-lesson-list.php
+php tests/render-lesson-nav.php
 ```
 
 To try it locally, run `npm run package` and copy or link `build/alps-gutenberg-blocks` into `wp-content/plugins`.
@@ -159,3 +162,14 @@ Add **Pamokų sąrašas** in the block inserter and enter the quarter's category
 - **Other settings:** heading, introduction, readings, memory verse, videos, and scheduled lessons (shown without a link as „Netrukus“).
 - **Page columns:** when the block sits in a Columns block inside the article, up to 1280 px the columns stack with the list first; the other columns follow, at most 360 px wide and centred. This keeps a narrow support-banner column readable.
 - Titles are `<h2>`, or `<h3>` under the block's own heading. The current week (from the site's time zone) is highlighted; a scheduled post is never the current one. Thumbnails load from `i.ytimg.com`. The stylesheet loads only where the block renders.
+
+## Pamokų navigacija
+
+Links between the lessons of one quarter, for the lesson posts. Two layouts:
+
+- **Pamokų sąrašas (šone)**: numbers and titles in the side column. This lesson is marked; a scheduled lesson is muted and has no link.
+- **Ankstesnė ir kita**: the previous lesson on the left, the next on the right. Put one as the first block of the text column and one as the last.
+
+The lessons are the posts of the category set in the block, else of the post's first category, read the same way as in [Pamokų sąrašas](#pamokų-sąrašas). „Ketvirčio puslapis“ takes a page ID and links the quarter's title to it.
+
+The ALPS theme stacks Columns up to 1100 px. Columns whose side column holds the list stay side by side down to 700 px, with a smaller list; below that the list goes under the text.

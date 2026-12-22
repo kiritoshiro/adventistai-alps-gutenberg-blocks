@@ -22,9 +22,8 @@
 	}
 }
 
-.alps-ln--grid,
 .alps-ln--list {
-	padding: 18px;
+	padding: clamp(12px, 5%, 18px);
 	border: 1px solid var(--alps-ln-border);
 	border-radius: 12px;
 	background: #fff;
@@ -95,65 +94,7 @@
 	}
 }
 
-// Numbers
-.alps-ln.alps-ln.alps-ln.alps-ln .alps-ln__grid {
-	display: grid;
-	// The introduction takes two places, so 13 lessons fill three rows of five.
-	grid-template-columns: repeat(5, minmax(0, 1fr));
-	gap: 6px;
-	margin-top: 14px !important;
-}
-
-.alps-ln.alps-ln .alps-ln__intro {
-	grid-column: span 2;
-}
-
-:where(.alps-ln) .alps-ln__cell.is-here {
-	background-color: #2f557f;
-}
-
-.alps-ln.alps-ln.alps-ln.alps-ln .alps-ln__cell {
-	position: relative;
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	height: 40px;
-	border-radius: 8px;
-	font-size: 0.9375rem;
-	font-weight: 700;
-	line-height: 1;
-
-	&:not(.is-here) {
-		background-color: var(--alps-ln-tint) !important;
-	}
-
-	&.is-intro {
-		font-size: 0.8125rem;
-	}
-
-	&.is-here {
-		color: #fff !important;
-	}
-
-	&.is-upcoming {
-		background-color: transparent !important;
-		box-shadow: inset 0 0 0 1px var(--alps-ln-border) !important;
-		color: #6b787d;
-		font-weight: 500;
-	}
-}
-
-.alps-ln.alps-ln.alps-ln.alps-ln a.alps-ln__cell:not(.is-here):hover {
-	background-color: #d5e9ee !important;
-}
-
 // Previous and next
-.alps-ln.alps-ln .alps-ln__steps {
-	margin-top: 14px;
-	border-top: 1px solid var(--alps-ln-border);
-	margin-bottom: -8px;
-}
-
 .alps-ln.alps-ln.alps-ln.alps-ln .alps-ln__step {
 	display: flex;
 	align-items: center;
@@ -161,10 +102,6 @@
 	min-height: 48px;
 	padding: 10px 0;
 	line-height: 1.35;
-}
-
-.alps-ln.alps-ln.alps-ln.alps-ln .alps-ln__steps .alps-ln__step + .alps-ln__step {
-	border-top: 1px solid var(--alps-ln-border) !important;
 }
 
 .alps-ln__step-text {
@@ -180,6 +117,7 @@
 }
 
 .alps-ln__step-title {
+	display: block;
 	font-size: 0.9375rem;
 	font-weight: 600;
 }
@@ -270,144 +208,21 @@ a.alps-ln__row-link:hover .alps-ln__row-title {
 	font-weight: 600;
 }
 
-.alps-ln__row-week {
-	display: block;
-	color: var(--alps-ln-muted);
-	font-size: 0.75rem;
-}
-
-// Bar above the text
-.alps-ln--bar {
-	position: relative;
-	z-index: 30;
-	display: grid;
-	grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-	gap: 8px;
-	align-items: stretch;
-	padding: 6px;
-	border-radius: 12px;
-	background: var(--alps-ln-tint);
-	container-type: normal;
-}
-
-.alps-ln--bar.alps-ln--bar.alps-ln--bar.alps-ln--bar .alps-ln__step {
-	padding: 8px 12px;
-	border-radius: 8px;
-}
-
-.alps-ln--bar.alps-ln--bar.alps-ln--bar.alps-ln--bar a.alps-ln__step:hover {
-	background-color: #fff !important;
-}
-
-.alps-ln--bar .alps-ln__step--next,
-.alps-ln--pager .alps-ln__step--next {
-	text-align: right;
-}
-
-.alps-ln--bar .alps-ln__step-title {
-	display: block;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-
-.alps-ln--bar .alps-ln__soon {
-	display: none;
-}
-
-.alps-ln__menu summary {
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	justify-content: center;
-	height: 100%;
-	min-height: 52px;
-	padding: 6px 20px;
-	border-radius: 8px;
-	background: #fff;
-	cursor: pointer;
-	list-style: none;
-	line-height: 1.35;
-
-	&::-webkit-details-marker {
-		display: none;
-	}
-}
-
-.alps-ln__all {
-	font-size: 0.875rem;
-	font-weight: 600;
-
-	&::after {
-		content: "";
-		display: inline-block;
-		width: 7px;
-		height: 7px;
-		margin: 0 0 3px 8px;
-		border: solid currentColor;
-		border-width: 0 2px 2px 0;
-		transform: rotate(45deg);
-	}
-}
-
-.alps-ln__menu[open] .alps-ln__all::after {
-	margin-bottom: -1px;
-	transform: rotate(225deg);
-}
-
-.alps-ln__panel {
-	position: absolute;
-	top: calc(100% + 6px);
-	left: 50%;
-	width: min(720px, 100%);
-	max-height: 70vh;
-	overflow: auto;
-	padding: 18px;
-	border: 1px solid var(--alps-ln-border);
-	border-radius: 12px;
-	background: #fff;
-	box-shadow: 0 16px 40px rgba(1, 22, 30, 0.18);
-	transform: translateX(-50%);
-
-	.alps-ln__rows {
-		columns: 2 280px;
-	}
-
-	.alps-ln__row {
-		break-inside: avoid;
-	}
-}
-
-@media (max-width: 700px) {
-	.alps-ln--bar {
-		grid-template-columns: 48px minmax(0, 1fr) 48px;
-	}
-
-	.alps-ln--bar .alps-ln__step-text {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-	}
-
-	.alps-ln--bar.alps-ln--bar.alps-ln--bar.alps-ln--bar .alps-ln__step {
-		justify-content: center;
-		padding: 0;
-	}
-}
-
-// Cards at the end of the text
+// Previous on the left, next on the right: above the text and after it
 .alps-ln--pager {
 	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+	grid-template-columns: repeat(2, minmax(0, 1fr));
 	gap: 12px;
 	margin-top: 2.5rem;
-	container-type: normal;
+
+	&:first-child {
+		margin-top: 0;
+		margin-bottom: 1.75rem;
+	}
 }
 
 .alps-ln--pager.alps-ln--pager.alps-ln--pager.alps-ln--pager .alps-ln__step:not(.is-empty) {
-	padding: 16px 18px;
+	padding: 12px 14px;
 	border-radius: 12px;
 	background-color: var(--alps-ln-tint) !important;
 }
@@ -416,8 +231,85 @@ a.alps-ln__row-link:hover .alps-ln__row-title {
 	background-color: #d5e9ee !important;
 }
 
-@media (max-width: 600px) {
-	.alps-ln--pager .is-empty {
-		display: none !important;
+.alps-ln--pager .alps-ln__step--next {
+	text-align: right;
+}
+
+@container alps-ln (max-width: 440px) {
+	.alps-ln--pager.alps-ln--pager.alps-ln--pager.alps-ln--pager .alps-ln__step:not(.is-empty) {
+		gap: 6px;
+		padding: 10px 8px;
+	}
+
+	.alps-ln--pager .alps-ln__step-title {
+		font-size: 0.8125rem;
+	}
+}
+
+// On a phone: "Ankstesnė" over "3 pamoka"; above the text only that, without the title.
+@container alps-ln (max-width: 330px) {
+	.alps-ln__sep {
+		display: none;
+	}
+
+	.alps-ln__step-name {
+		display: block;
+	}
+
+	.alps-ln--pager:first-child .alps-ln__step-title {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+}
+
+// In a narrow side column the list gets smaller instead of moving away.
+@container alps-ln (max-width: 270px) {
+	.alps-ln.alps-ln .alps-ln__quarter {
+		font-size: 0.9375rem;
+	}
+
+	.alps-ln.alps-ln .alps-ln__position {
+		font-size: 0.6875rem;
+	}
+
+	.alps-ln.alps-ln.alps-ln.alps-ln .alps-ln__row-link {
+		gap: 8px;
+		min-height: 36px;
+		padding: 5px 6px;
+	}
+
+	.alps-ln__num {
+		flex-basis: 22px;
+		height: 22px;
+		font-size: 0.6875rem;
+	}
+
+	.alps-ln__row-title {
+		font-size: 0.8125rem;
+	}
+}
+
+// The ALPS theme stacks Columns up to 1100px and WordPress up to 781px. Columns
+// with the list in one of them stay side by side down to 700px: a narrow side
+// column with the list, the rest for the text.
+$alps-ln-cols: '.text .wp-block-columns:not(.is-not-stacked-on-mobile):has(> .wp-block-column > .alps-ln--list)';
+
+@media (min-width: 700px) and (max-width: 1100px) {
+	#{$alps-ln-cols} {
+		flex-wrap: nowrap !important;
+		gap: 24px;
+	}
+
+	#{$alps-ln-cols} > .wp-block-column {
+		flex: 1 1 0 !important;
+		min-width: 0;
+	}
+
+	#{$alps-ln-cols} > .wp-block-column:has(> .alps-ln--list) {
+		flex: 0 0 clamp(190px, 30%, 260px) !important;
 	}
 }
