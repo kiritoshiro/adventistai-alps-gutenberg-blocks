@@ -67,6 +67,10 @@ check('a title without a number is the introduction', LessonListBlock::splitTitl
 check('week across the new year', LessonListBlock::week('<p><strong>Gruodžio 26–sausio 1 d.</strong></p>', '2026-12-19 08:00:00') === ['Gruodžio 26–sausio 1 d.', '2026-12-26', '2027-01-01']);
 check('week in the next year from a December post', LessonListBlock::week('<p><strong>Sausio 9–15 d.</strong></p>', '2026-12-26 08:00:00') === ['Sausio 9–15 d.', '2027-01-09', '2027-01-15']);
 check('week across months', LessonListBlock::week('<p><strong>Vasario 27–kovo 5 d.</strong></p>', '2027-02-13 08:00:00')[2] === '2027-03-05');
+// The first 3000 bytes may end inside a two-byte letter; both alignments must work.
+foreach (['', 'a'] as $shift) {
+    check('week before a long text' . $shift, null !== LessonListBlock::week('<p><strong>Kovo 6–12 d.</strong></p>' . $shift . str_repeat('ė', 2000), '2027-03-01'));
+}
 check('other bold text is not a week', null === LessonListBlock::week('<p><strong>Įsimintina eilutė:</strong> x</p><p><strong>Kovo 40–41 d.</strong></p>', '2027-01-01'));
 check('first YouTube video of the embeds and shortcodes; empty and other sites skipped', LessonListBlock::video('<!-- wp:embed {"url":""} /--><!-- wp:embed {"url":"https://vimeo.com/1"} /-->[embedyt]https://www.youtube.com/watch?v=BBBBBBBBBBB&t=5[/embedyt]<!-- wp:embed {"url":"https://www.youtube.com/shorts/CCCCCCCCCCC"} /-->') === 'BBBBBBBBBBB');
 check('plain links and bad IDs are not videos', LessonListBlock::video('<a href="https://youtu.be/AAAAAAAAAAA">x</a><!-- wp:embed {"url":"https://youtu.be/AAAAAAAAAAAA"} /--><!-- wp:embed {"url":"https://evil.test/?youtu.be/DDDDDDDDDDD"} /-->') === '');

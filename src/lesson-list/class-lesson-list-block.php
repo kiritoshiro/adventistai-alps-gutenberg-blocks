@@ -87,7 +87,7 @@ class LessonListBlock
      */
     public static function week($content, $postDate)
     {
-        if (! preg_match_all('/<strong>\s*([^<]{4,40}?)\s*<\/strong>/u', substr($content, 0, 3000), $all)) {
+        if (! preg_match_all('/<strong>\s*([^<]{4,40}?)\s*<\/strong>/u', mb_strcut($content, 0, 3000, 'UTF-8'), $all)) {
             return null;
         }
         foreach ($all[1] as $text) {
