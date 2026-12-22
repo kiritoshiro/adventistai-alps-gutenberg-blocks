@@ -81,8 +81,15 @@ class LessonNavBlock
     }
 
     /** Previous or next as a link; a scheduled lesson as text; nothing at the ends. */
-    private static function step($item, $direction, $class)
+    /** $page: the quarter page, linked where there is no lesson (before the introduction, after the last one). */
+    private static function step($item, $direction, $class, $page)
     {
+        if (! $item && $page) {
+            $text = '<span class="alps-ln__step-text"><span class="alps-ln__step-label">' . esc_html__('Ketvirtis', 'alps-gutenberg-blocks') . '</span> '
+                . '<span class="alps-ln__step-name">' . esc_html__('Visos pamokos', 'alps-gutenberg-blocks') . '</span></span>';
+            return '<a class="' . $class . ' ' . $class . '--' . $direction . '" href="' . esc_url(get_permalink($page)) . '">'
+                . ('prev' === $direction ? self::arrow('prev') . $text : $text . self::arrow('next')) . '</a>';
+        }
         if (! $item) {
             return '<span class="' . $class . ' ' . $class . '--' . $direction . ' is-empty"></span>';
         }
@@ -224,7 +231,7 @@ class LessonNavBlock
         $out = '<nav data-bible-skip ' . get_block_wrapper_attributes(['class' => 'alps-ln alps-ln--' . $layout, 'aria-label' => $label]) . '>';
 
         if ('pager' === $layout) {
-            return ($prev || $next) ? $out . self::step($prev, 'prev', 'alps-ln__step') . self::step($next, 'next', 'alps-ln__step') . '</nav>' : '';
+            return ($prev || $next) ? $out . self::step($prev, 'prev', 'alps-ln__step', $page) . self::step($next, 'next', 'alps-ln__step', $page) . '</nav>' : '';
         }
         $numbered = count(array_filter($items, function ($i) { return $i['number'] > 0; }));
         $here = false === $at ? null : $items[$at];

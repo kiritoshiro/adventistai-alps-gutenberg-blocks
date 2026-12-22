@@ -168,7 +168,7 @@ Add **Pamokų sąrašas** in the block inserter and enter the quarter's category
 Links between the lessons of one quarter, for the lesson posts. Three layouts:
 
 - **Pamokų sąrašas (šone)**: numbers and titles in the side column. This lesson is marked; a scheduled lesson is muted and has no link.
-- **Ankstesnė ir kita**: the previous lesson on the left, the next on the right, by number (the title is there for screen readers). Put one as the first block of the text column and one as the last.
+- **Ankstesnė ir kita**: the previous lesson on the left, the next on the right, by number (the title is there for screen readers). Before the introduction and after the last lesson it links to the quarter page, when „Ketvirčio puslapis“ is set. Put one as the first block of the text column and one as the last.
 - **Visi ketvirčiai**: for the side column of a quarter page. Lists every published page whose title ends in its quarter, such as „Pranašystės dovana (2026/IV)“, „(2026-03)“ or „Išėjimas 2025/III“, by year. The page's own year and the newest are open. A new quarter page appears by itself.
 
 The lessons are the posts of the category set in the block, else of the post's first category, read the same way as in [Pamokų sąrašas](#pamokų-sąrašas). „Ketvirčio puslapis“ takes a page ID and links the quarter's title to it.

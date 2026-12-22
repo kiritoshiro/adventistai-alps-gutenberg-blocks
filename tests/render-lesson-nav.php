@@ -74,6 +74,13 @@ check('pager: previous is the introduction, next is lesson 2', strpos($html, 'al
 check('pager: the number shows, the title is for screen readers', strpos($html, '<span class="alps-ln__step-name">2 pamoka</span><span class="alps-ln__sr">: Antra</span>') !== false && strpos($html, '<span class="alps-ln__step-name">Įžanga</span></span>') !== false);
 $html = $at(10, ['layout' => 'pager']);
 check('pager: nothing before the introduction, next stays on the right', strpos($html, 'alps-ln__step--prev is-empty"></span>') !== false && strpos($html, 'rel="next"') !== false);
+$html = $at(10, ['layout' => 'pager', 'page' => '5648']);
+check('pager: before the introduction the quarter page, when it is set', preg_match('~alps-ln__step--prev" href="https://example.test/\?p=5648"><svg.*Visos pamokos</span></span></a><a class="alps-ln__step alps-ln__step--next" href="https://example.test/\?p=11" rel="next">~s', $html) === 1 && strpos($html, 'is-empty') === false);
+$GLOBALS['posts'][2]->post_status = 'publish';
+$html = $at(13, ['layout' => 'pager', 'page' => '5648']);
+check('pager: after the last lesson too', preg_match('~alps-ln__step--next" href="https://example.test/\?p=5648"><span.*Visos pamokos.*</svg></a></nav>~s', $html) === 1);
+$GLOBALS['posts'][2]->post_status = 'future';
+check('pager: an unpublished quarter page is not linked', strpos($at(10, ['layout' => 'pager', 'page' => '7']), 'is-empty') !== false);
 $html = $at(12, ['layout' => 'pager']);
 check('pager: an upcoming next lesson is text', strpos($html, 'rel="next"') === false && strpos($html, '3 pamoka') !== false && strpos($html, 'Netrukus') !== false);
 check('pager: nothing on another post', $at(99, ['layout' => 'pager']) === '');
