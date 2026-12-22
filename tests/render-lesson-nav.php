@@ -2,6 +2,12 @@
 // Standalone renderer regressions for the lesson navigation; real WordPress/editor checks are separate.
 define('ABSPATH', __DIR__ . '/');
 define('ALPS_GUTENBERG_VERSION', 'test');
+define('HOUR_IN_SECONDS', 3600);
+$GLOBALS['meta'] = $GLOBALS['cron'] = $GLOBALS['asked'] = $GLOBALS['fired'] = [];
+function get_post_meta($id, $key, $single) { return $GLOBALS['meta'][$id][$key] ?? ''; }
+function update_post_meta($id, $key, $value) { $GLOBALS['meta'][$id][$key] = $value; }
+function wp_next_scheduled($hook, $args) { return in_array([$hook, $args], $GLOBALS['cron'], true); }
+function wp_schedule_single_event($time, $hook, $args) { $GLOBALS['cron'][] = [$hook, $args]; }
 $GLOBALS['enqueued'] = [];
 $GLOBALS['queries'] = 0;
 function wp_register_style($h, $url, $deps, $v) { $GLOBALS['registeredStyle'] = [$h, $url]; }
@@ -42,6 +48,7 @@ $GLOBALS['terms'] = [(object) ['term_id' => 92]];
 $GLOBALS['posts'] = [post(12, '#2 Antra'), post(10, 'Įžanga – Ketvirtis'), post(13, '#3 Trečia <script>', 'future'), post(11, '#1 Pirma')];
 
 require dirname(__DIR__) . '/src/lesson-list/class-lesson-list-block.php';
+require dirname(__DIR__) . '/src/lesson-list/class-lesson-videos.php';
 require dirname(__DIR__) . '/src/lesson-nav/class-lesson-nav-block.php';
 $block = new ALPS\Gutenberg\Blocks\LessonNavBlock();
 $failures = 0;
@@ -103,6 +110,9 @@ check('video: a thumbnail for the large player, with the list\'s style and scrip
 check('video: another video, another site or an empty embed stays', $embed('https://youtu.be/BBBBBBBBBBB') === '<figure>iframe</figure>' && $embed('https://vimeo.com/1') === '<figure>iframe</figure>' && $embed('') === '<figure>iframe</figure>' && $embed(null) === '<figure>iframe</figure>');
 check('video: rendering the content again gives the same thumbnail', $embed('https://youtu.be/AAAAAAAAAAA') === $html);
 check('video: an embed saved through the REST API without HTML shows too', $GLOBALS['filters']['render_block_core/embed']('', ['attrs' => ['url' => 'https://youtu.be/AAAAAAAAAAA']]) === $html);
+$GLOBALS['meta'][11]['_alps_gb_video'] = ['video' => 'AAAAAAAAAAA', 'public' => false, 'until' => time() + 99];
+check('video: a private or deleted one is not shown', $embed('https://youtu.be/AAAAAAAAAAA') === '');
+$GLOBALS['meta'] = [];
 $GLOBALS['post']->post_password = 'pw';
 check('video: a protected post gets no video link', $embed('https://youtu.be/AAAAAAAAAAA') === '<figure>iframe</figure>');
 $GLOBALS['post']->post_password = '';

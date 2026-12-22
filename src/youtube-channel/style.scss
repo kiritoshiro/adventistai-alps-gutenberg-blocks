@@ -21,7 +21,7 @@
 	box-sizing: border-box;
 	max-width: 1000px;
 	margin: 2rem auto;
-	padding: 2.5rem;
+	padding: clamp(1.25rem, 6%, 2.5rem); // Of the column: 40 px from 667 px on.
 	border-radius: 24px;
 	background: var(--alps-ytc-surface);
 	color: var(--alps-ytc-primary);
@@ -565,6 +565,27 @@
 	.alps-ytc__play--big svg {
 		width: 60px;
 		height: 60px;
+	}
+}
+
+// In a narrow column of a wide window: as on a phone.
+.alps-ytc__bar,
+.alps-ytc .alps-ytc__track {
+	container-type: inline-size;
+}
+
+@container (max-width: 460px) {
+	.alps-ytc .alps-ytc__item {
+		flex-basis: 80%;
+	}
+
+	.alps-ytc__count {
+		display: none;
+	}
+
+	.alps-ytc.alps-ytc .alps-ytc__arrow {
+		width: 40px;
+		height: 40px;
 	}
 }
 

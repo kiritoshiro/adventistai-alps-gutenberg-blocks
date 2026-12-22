@@ -50,6 +50,7 @@ const packageFiles = [
   'dist/vienas-balsas.css',
   'src/lesson-list/block.json',
   'src/lesson-list/class-lesson-list-block.php',
+  'src/lesson-list/class-lesson-videos.php',
   'dist/lesson-list.css',
   'dist/lesson-list.js',
   'src/lesson-nav/block.json',

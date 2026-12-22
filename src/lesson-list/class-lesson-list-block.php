@@ -87,7 +87,7 @@ class LessonListBlock
      */
     public static function week($content, $postDate)
     {
-        if (! preg_match_all('/<strong>\s*([^<]{4,40}?)\s*<\/strong>/u', substr($content, 0, 3000), $all)) {
+        if (! preg_match_all('/<strong>\s*([^<]{4,40}?)\s*<\/strong>/u', mb_strcut($content, 0, 3000, 'UTF-8'), $all)) {
             return null;
         }
         foreach ($all[1] as $text) {
@@ -368,8 +368,13 @@ class LessonListBlock
         if (! $lessons && ! ($showIntro && $intro)) {
             return $output . '<p class="alps-ll__empty">' . esc_html__('Pamokų nerasta.', 'alps-gutenberg-blocks') . '</p></div>';
         }
-        $video = function ($lesson) use ($showVideos) {
-            return $showVideos && ! $lesson['upcoming'] ? self::video($lesson['content']) : '';
+        $videos = [];
+        foreach ($showVideos ? $lessons : [] as $lesson) {
+            $videos[$lesson['id']] = $lesson['upcoming'] ? '' : self::video($lesson['content']);
+        }
+        $videos = LessonVideos::watchable($videos);
+        $video = function ($lesson) use ($videos) {
+            return $videos[$lesson['id']] ?? '';
         };
 
         $heroId = 0;

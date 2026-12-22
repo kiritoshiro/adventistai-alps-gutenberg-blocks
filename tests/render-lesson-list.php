@@ -2,6 +2,13 @@
 // Standalone renderer regressions for the lesson list; real WordPress/editor checks are separate.
 define('ABSPATH', __DIR__ . '/');
 define('ALPS_GUTENBERG_VERSION', 'test');
+define('HOUR_IN_SECONDS', 3600);
+define('MINUTE_IN_SECONDS', 60);
+$GLOBALS['meta'] = $GLOBALS['cron'] = $GLOBALS['asked'] = $GLOBALS['fired'] = [];
+function get_post_meta($id, $key, $single) { return $GLOBALS['meta'][$id][$key] ?? ''; }
+function update_post_meta($id, $key, $value) { $GLOBALS['meta'][$id][$key] = $value; }
+function wp_next_scheduled($hook, $args) { return in_array([$hook, $args], $GLOBALS['cron'], true); }
+function wp_schedule_single_event($time, $hook, $args) { $GLOBALS['cron'][] = [$hook, $args]; }
 $GLOBALS['enqueued'] = [];
 $GLOBALS['today'] = '2026-12-28';
 function wp_register_style($h, $url, $deps, $v) { $GLOBALS['registeredStyle'] = [$h, $url]; }
@@ -45,6 +52,7 @@ $GLOBALS['posts'] = [
 ];
 
 require dirname(__DIR__) . '/src/lesson-list/class-lesson-list-block.php';
+require dirname(__DIR__) . '/src/lesson-list/class-lesson-videos.php';
 use ALPS\Gutenberg\Blocks\LessonListBlock;
 $raw = new LessonListBlock();
 // Most checks are about the list, so they get a category unless they set one.
@@ -67,6 +75,10 @@ check('a title without a number is the introduction', LessonListBlock::splitTitl
 check('week across the new year', LessonListBlock::week('<p><strong>Gruodžio 26–sausio 1 d.</strong></p>', '2026-12-19 08:00:00') === ['Gruodžio 26–sausio 1 d.', '2026-12-26', '2027-01-01']);
 check('week in the next year from a December post', LessonListBlock::week('<p><strong>Sausio 9–15 d.</strong></p>', '2026-12-26 08:00:00') === ['Sausio 9–15 d.', '2027-01-09', '2027-01-15']);
 check('week across months', LessonListBlock::week('<p><strong>Vasario 27–kovo 5 d.</strong></p>', '2027-02-13 08:00:00')[2] === '2027-03-05');
+// The first 3000 bytes may end inside a two-byte letter; both alignments must work.
+foreach (['', 'a'] as $shift) {
+    check('week before a long text' . $shift, null !== LessonListBlock::week('<p><strong>Kovo 6–12 d.</strong></p>' . $shift . str_repeat('ė', 2000), '2027-03-01'));
+}
 check('other bold text is not a week', null === LessonListBlock::week('<p><strong>Įsimintina eilutė:</strong> x</p><p><strong>Kovo 40–41 d.</strong></p>', '2027-01-01'));
 check('first YouTube video of the embeds and shortcodes; empty and other sites skipped', LessonListBlock::video('<!-- wp:embed {"url":""} /--><!-- wp:embed {"url":"https://vimeo.com/1"} /-->[embedyt]https://www.youtube.com/watch?v=BBBBBBBBBBB&t=5[/embedyt]<!-- wp:embed {"url":"https://www.youtube.com/shorts/CCCCCCCCCCC"} /-->') === 'BBBBBBBBBBB');
 check('plain links and bad IDs are not videos', LessonListBlock::video('<a href="https://youtu.be/AAAAAAAAAAA">x</a><!-- wp:embed {"url":"https://youtu.be/AAAAAAAAAAAA"} /--><!-- wp:embed {"url":"https://evil.test/?youtu.be/DDDDDDDDDDD"} /-->') === '');
@@ -149,6 +161,54 @@ $html2 = $block->render(['layout' => 'side', 'showVideos' => false]);
 check('videos can be hidden', strpos($html2, 'alps-ll__video') === false);
 check('introduction and verse can be hidden', strpos($html, 'alps-ll__intro') === false && strpos($html, 'alps-ll__verse') === false);
 check('heading escaped', strpos($html, '<h2 class="alps-ll__heading">Pamokos &lt;b&gt;</h2>') !== false);
+
+// Private and deleted videos.
+function wp_remote_head($url, $args) { preg_match('~/vi/(.{11})/~', $url, $m); $GLOBALS['asked'][] = $m[1]; return $GLOBALS['codes'][$m[1]] ?? 200; }
+function wp_remote_retrieve_response_code($r) { return $r; }
+function get_post($id) { foreach ($GLOBALS['posts'] as $p) { if ($p->ID === $id) { return $p; } } return null; }
+function do_action($hook, $id) { $GLOBALS['fired'][] = [$hook, $id]; }
+require dirname(__DIR__) . '/src/lesson-nav/class-lesson-nav-block.php';
+eval('namespace ALPS\\Gutenberg\\Blocks; class LessonCache { const CHANGED = "alps_gb_lesson_changed"; }');
+$videos = new ALPS\Gutenberg\Blocks\LessonVideos();
+$media = function () use ($block) { return $block->render(['layout' => 'media']); };
+$expire = function () { foreach ($GLOBALS['meta'] as $id => $m) { $GLOBALS['meta'][$id]['_alps_gb_video']['until'] = time() - 1; } $GLOBALS['cron'] = $GLOBALS['asked'] = $GLOBALS['fired'] = []; };
+$GLOBALS['cron'] = [];
+$media();
+$media();
+check('videos: a page view asks YouTube nothing, it schedules one check of the published lessons', $GLOBALS['asked'] === [] && $GLOBALS['cron'] === [['alps_gb_check_lesson_videos', [[11, 12]]]]);
+$GLOBALS['codes'] = ['BBBBBBBBBBB' => 404];
+$videos->check([11, 12]);
+$html3 = $media();
+$videos->check([11]);
+$videos->check([12]);
+check('videos: a check of one lesson after its quarter asks nothing again', $GLOBALS['asked'] === ['39yzViaiTvY', 'BBBBBBBBBBB']);
+check('videos: a private one is not shown, the lesson looks like one without a video', strpos($html3, 'BBBBBBBBBBB') === false && strpos($html3, '39yzViaiTvY') !== false && substr_count($html3, 'no-video') === 2);
+check('videos: the change purges the quarter once', $GLOBALS['fired'] === [['alps_gb_lesson_changed', 12]]);
+$expire();
+$media();
+check('videos: checked again after 12 hours', $GLOBALS['cron'] === [['alps_gb_check_lesson_videos', [[11, 12]]]]);
+$GLOBALS['codes'] = ['39yzViaiTvY' => 0];
+$videos->check([11, 12]);
+$videos->check([12]);
+check('videos: without an answer it stops, and what is known stays', $GLOBALS['asked'] === ['39yzViaiTvY'] && $GLOBALS['fired'] === [] && $media() === $html3);
+check('videos: the next try is in 10 minutes', abs($GLOBALS['meta'][12]['_alps_gb_video']['until'] - time() - 600) < 5 && count($GLOBALS['cron']) === 1);
+$expire();
+$GLOBALS['codes'] = ['BBBBBBBBBBB' => 404];
+$videos->check([11, 12]);
+check('videos: the same answers purge nothing', $GLOBALS['fired'] === [] && count($GLOBALS['asked']) === 2);
+$media();
+check('videos: and are not checked again at once', $GLOBALS['cron'] === []);
+$expire();
+$GLOBALS['codes'] = [];
+$videos->check([11, 12]);
+check('videos: one made public again appears', strpos($media(), 'BBBBBBBBBBB') !== false && $GLOBALS['fired'] === [['alps_gb_lesson_changed', 12]]);
+$GLOBALS['meta'][12]['_alps_gb_video'] = ['video' => 'ZZZZZZZZZZZ', 'public' => false, 'until' => time() + 99];
+check('videos: the answer for a replaced video does not count', strpos($media(), 'BBBBBBBBBBB') !== false);
+$expire();
+$block->render(['layout' => 'media', 'showVideos' => false]);
+check('videos: hidden videos are not checked', $GLOBALS['cron'] === []);
+$videos->check([999]);
+check('videos: a deleted lesson is skipped', $GLOBALS['asked'] === []);
 
 $GLOBALS['today'] = '2026-12-21';
 check('no highlight outside the quarter', strpos($block->render([]), 'is-current') === false);

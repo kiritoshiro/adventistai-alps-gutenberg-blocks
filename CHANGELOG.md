@@ -3,6 +3,16 @@ A record of the changes made to `ALPS Gutenberg Blocks`.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.11.0]
+
+### Added
+- Pamokų sąrašas and the lesson posts do not show private or deleted YouTube videos: such a lesson looks like one without a video. WP-Cron checks them on YouTube's image server at most every 12 hours and, when something changed, purges the quarter from Cloudflare, so a video made public again appears by itself.
+- YouTube Channel Videos uses the API key of the YouTube Embed Plus plugin when it has no key of its own.
+- YouTube Channel Videos fits a narrow column: smaller paddings and one video in view instead of three.
+
+### Fixed
+- Pamokų sąrašas showed no week (and could not mark this week's lesson) for about half of the longer lessons: the text was cut at 3000 bytes, which could fall inside a Lithuanian letter.
+
 ## [3.10.1]
 
 ### Fixed
