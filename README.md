@@ -13,6 +13,7 @@ for the ALPS theme on adventistai.lt. It provides these blocks:
 - **Newspaper Posts** (`alps-gutenberg-blocks/newspaper-posts`), newest posts with medium thumbnails, optional dates and cleaned excerpts. See [Newspaper Posts](#newspaper-posts).
 - **Podcast Season** (`alps-gutenberg-blocks/podcast-season`), one season of a podcast from its RSS feed: an audio player and the episode list. See [Podcast Season](#podcast-season).
 - **Vienas balsas** (`alps-gutenberg-blocks/vienas-balsas`), the "Vienas balsas 2027" campaign panel: a heading with a link, one to three project cards and a call-to-action card. See [Vienas balsas](#vienas-balsas).
+- **Pamokų sąrašas** (`alps-gutenberg-blocks/lesson-list`), the lessons of one Sabbath School quarter with week dates, readings, memory verse and each lesson's YouTube video. See [Pamokų sąrašas](#pamokų-sąrašas).
 
 All are rendered in PHP. The editor script and stylesheet, and the front-end files of the blocks that have them, are built into `dist/`.
 
@@ -31,6 +32,7 @@ the editor can no longer edit it as those blocks. See `CHANGELOG.md`.
 | `src/latest-posts/edit.js`, `editor.scss` | Block editor UI |
 | `src/podcast-season/` | Podcast Season: `block.json`, feed parsing, cache and render (`class-podcast-season-block.php`), editor (`edit.js`), front end (`view.js`, `style.scss`) |
 | `src/youtube-channel/` | YouTube Channel Videos: `block.json`, server render and API cache (`class-youtube-channel-block.php`), editor (`edit.js`), front end (`view.js`, `style.scss`) |
+| `src/lesson-list/` | Pamokų sąrašas: `block.json`, parsing and render (`class-lesson-list-block.php`), editor (`edit.js`), front end (`view.js`, `style.scss`) |
 | `src/vienas-balsas/` | Vienas balsas: `block.json`, render and URL checks (`class-vienas-balsas-block.php`), editor (`edit.js`), front end (`style.scss`) |
 | `src/index.js` | Editor entry that registers all blocks |
 | `languages/` | Lithuanian strings for the server-rendered texts (`.l10n.php`, WordPress 6.5+) |
@@ -53,6 +55,7 @@ php tests/render-book-showcase.php
 php tests/render-external-posts.php
 php tests/render-podcast-season.php
 php tests/render-vienas-balsas.php
+php tests/render-lesson-list.php
 ```
 
 To try it locally, run `npm run package` and copy or link `build/alps-gutenberg-blocks` into `wp-content/plugins`.
@@ -145,3 +148,14 @@ Add **Vienas balsas** in the block inserter. It shows the "Vienas balsas 2027" p
 - **Layout:** three columns on desktops; two on tablets (1024 px and narrower), where the call-to-action card goes below two project cards; one on phones (600 px and narrower). With three project cards the call-to-action card takes its own row on desktops. The same two steps also follow the panel's own width (720 and 460 px, CSS container queries), so it fits a narrow column or the editor's content width.
 - **Accessibility:** image alt text comes from the Media Library item; each "Daugiau" link also names its card for screen readers; focus is visible; text contrast is at least 6.9:1. Eyebrows and "Daugiau" are written in normal case and shown in capitals by CSS, so screen readers read words, not letters.
 - **Loading:** a 4 KB stylesheet, only where the block renders, no front-end JavaScript and no fonts (the theme's are used).
+
+## Pamokų sąrašas
+
+Add **Pamokų sąrašas** in the block inserter and enter the quarter's category (ID or slug, e.g. `92`). Until a category is set the block shows editors a reminder and visitors nothing. It lists the category's published posts (at most 30): posts titled "#N Title" are lessons, the one without a number is the introduction.
+
+- **From each post:** the week line ("Gruodžio 26–sausio 1 d.", Lithuanian month names; the year is the one nearest the post date), "Šios savaitės tyrinėjimui skaitykite:" (readings), "Įsimintina eilutė:" (memory verse) and the first YouTube embed (an Embed block with a YouTube address, or `[embedyt]`). Nothing has to be entered twice.
+- **Layouts (sidebar „Išdėstymas“):** *hero* (default): this week's lesson large on top with its video, which plays in place (youtube-nocookie.com, only after a click; the 1 KB script loads only then); before the quarter the next lesson, after it the newest. *media*: a 16:9 tile on the left with the video's thumbnail and the number as a corner badge. *side*: the thumbnail on the right.
+- **Media layout without a video (sidebar „Kai vaizdo įrašo nėra“):** the page's featured image (set the quarter cover as the page's featured image), dimmed, with the number badge; or the number on the theme colour; or nothing (the number is then not shown).
+- **Other settings:** heading, introduction, readings, memory verse, videos, and scheduled lessons (shown without a link as „Netrukus“).
+- **Page columns:** when the block sits in a Columns block inside the article, up to 1280 px the columns stack with the list first; the other columns follow, at most 360 px wide and centred. This keeps a narrow support-banner column readable.
+- Titles are `<h2>`, or `<h3>` under the block's own heading. The current week (from the site's time zone) is highlighted; a scheduled post is never the current one. Thumbnails load from `i.ytimg.com`. The stylesheet loads only where the block renders.

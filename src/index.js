@@ -10,3 +10,4 @@ import './newspaper-posts';
 import './external-posts';
 import './podcast-season';
 import './vienas-balsas';
+import './lesson-list';

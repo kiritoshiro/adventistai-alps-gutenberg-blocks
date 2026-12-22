@@ -1,0 +1,26 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "alps-gutenberg-blocks/lesson-list",
+  "title": "Pamokų sąrašas",
+  "category": "widgets",
+  "icon": "book-alt",
+  "description": "Sabbath School lessons of one quarter (one category): lesson number, week dates, readings, memory verse and the lesson's YouTube video, optionally this week's lesson large on top, with this week's lesson highlighted.",
+  "keywords": ["pamokos", "sabatos mokykla", "ketvirtis", "lessons"],
+  "textdomain": "alps-gutenberg-blocks",
+  "supports": { "html": false, "align": ["wide", "full"] },
+  "attributes": {
+    "category": { "type": "string", "default": "" },
+    "heading": { "type": "string", "default": "" },
+    "layout": { "type": "string", "enum": ["hero", "media", "side"], "default": "hero" },
+    "placeholder": { "type": "string", "enum": ["cover", "color", "none"], "default": "cover" },
+    "showIntro": { "type": "boolean", "default": true },
+    "showReadings": { "type": "boolean", "default": true },
+    "showVerse": { "type": "boolean", "default": true },
+    "showVideos": { "type": "boolean", "default": true },
+    "showUpcoming": { "type": "boolean", "default": false }
+  },
+  "editorScript": "alps-gb",
+  "editorStyle": ["alps-gb-editor", "alps-gb-lesson-list"],
+  "style": "alps-gb-lesson-list"
+}

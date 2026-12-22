@@ -2,10 +2,10 @@
 /**
  * Plugin Name: ALPS Gutenberg Blocks
  * Plugin URI: https://github.com/kiritoshiro/adventistai-alps-gutenberg-blocks
- * Description: ALPS Latest Posts, Newspaper Posts, Book Showcase, YouTube Channel Videos, External Posts Aggregator, Podcast Season and Vienas balsas blocks.
+ * Description: ALPS Latest Posts, Newspaper Posts, Book Showcase, YouTube Channel Videos, External Posts Aggregator, Podcast Season, Vienas balsas and Pamokų sąrašas blocks.
  * Author: Seventh-day Adventist Church
  * Author URI: https://adventist.io/themes
- * Version: 3.6.0
+ * Version: 3.7.0
  * Requires at least: 6.3
  * Requires PHP: 8.4
  * Text Domain: alps-gutenberg-blocks
@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define('ALPS_GUTENBERG_VERSION', '3.6.0');
+define('ALPS_GUTENBERG_VERSION', '3.7.0');
 define('ALPS_GUTENBERG_NAME', 'alps-gutenberg-blocks');
 
 require_once __DIR__ . '/updater.php';

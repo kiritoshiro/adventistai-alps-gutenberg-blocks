@@ -1,0 +1,830 @@
+// Lesson list (Pamokų sąrašas), front end and editor preview. Theme colours
+// come from the ALPS u-theme--* classes in the markup; the colours below are
+// fallbacks inside :where() so the theme classes always win. Fonts come from
+// the theme (Noto Sans headings, Noto Serif text on ALPS).
+//
+// Selectors repeat .alps-ll where the ALPS theme would otherwise win: it
+// underlines links in `.text`, numbers ordered lists and styles headings.
+
+.alps-ll {
+	--alps-ll-ink: #01161e;
+	--alps-ll-muted: #4b5b61;
+	--alps-ll-border: #dfe6e8;
+	--alps-ll-tint: #f2f8f9;
+	--alps-ll-radius: 12px;
+
+	container: alps-ll / inline-size;
+	box-sizing: border-box;
+	margin: 0 0 2rem;
+	color: var(--alps-ll-ink);
+
+	*,
+	*::before,
+	*::after {
+		box-sizing: border-box;
+	}
+}
+
+:where(.alps-ll) .alps-ll__num,
+:where(.alps-ll) .alps-ll__badge,
+:where(.alps-ll) .alps-ll__hero {
+	background-color: #2f557f;
+}
+
+:where(.alps-ll) .alps-ll__date,
+:where(.alps-ll) .alps-ll__eyebrow,
+:where(.alps-ll) .alps-ll__more {
+	color: #2f557f;
+}
+
+:where(.alps-ll) .alps-ll__intro {
+	border-left-color: #2f557f;
+}
+
+:where(.alps-ll) .alps-ll__item {
+	border-color: var(--alps-ll-border);
+}
+
+// Theme class u-theme--border-color--dark wins over this fallback.
+:where(.alps-ll) .alps-ll__item:where(.is-current) {
+	border-color: #2f557f;
+}
+
+// The theme's `.text .wp-block-column a:hover:not(…)` rules carry !important,
+// so four classes are needed to outrank them.
+.alps-ll.alps-ll.alps-ll.alps-ll a,
+.alps-ll.alps-ll.alps-ll.alps-ll a:visited,
+.alps-ll.alps-ll.alps-ll.alps-ll a:hover,
+.alps-ll.alps-ll.alps-ll.alps-ll a:focus,
+.alps-ll.alps-ll.alps-ll.alps-ll a:active {
+	border: 0 none !important;
+	box-shadow: none !important;
+	background: none !important;
+	color: inherit;
+	text-decoration: none !important;
+}
+
+.alps-ll.alps-ll a:focus-visible {
+	outline: 3px solid currentColor;
+	outline-offset: 3px;
+	border-radius: 2px;
+}
+
+// The whole card is the link: the title link stretches over it.
+.alps-ll.alps-ll .alps-ll__title a::after,
+.alps-ll.alps-ll .alps-ll__intro-title a::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+}
+
+.alps-ll.alps-ll .alps-ll__heading {
+	margin: 0 0 20px !important;
+	font-family: "Noto Sans", "Helvetica", "Arial", sans-serif !important;
+	padding: 0;
+	color: var(--alps-ll-ink);
+	font-size: 1.5rem;
+	font-weight: 600;
+	line-height: 1.25;
+	text-transform: none;
+}
+
+.alps-ll.alps-ll p {
+	margin: 0;
+	padding: 0;
+}
+
+// Introduction, after the ALPS CTA block: light grey card, left border in the
+// theme colour, Noto Serif title and text.
+.alps-ll.alps-ll .alps-ll__intro {
+	position: relative;
+	margin: 0 0 20px;
+	padding: 22px 26px 20px;
+	border-left-width: 4px;
+	border-left-style: solid;
+	border-radius: 0 var(--alps-ll-radius) var(--alps-ll-radius) 0;
+	background: #f4f6f7;
+	color: var(--alps-ll-ink);
+	transition: box-shadow 0.15s ease;
+
+	&:hover {
+		box-shadow: 0 8px 20px rgba(1, 22, 30, 0.08);
+	}
+
+	&:focus-within {
+		outline: 3px solid currentColor;
+		outline-offset: 3px;
+	}
+}
+
+.alps-ll.alps-ll .alps-ll__eyebrow {
+	margin-bottom: 6px;
+	font-size: 0.75rem;
+	font-weight: 700;
+	line-height: 1.4;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+}
+
+.alps-ll.alps-ll .alps-ll__intro-title {
+	margin: 0 0 8px !important;
+	padding: 0;
+	color: var(--alps-ll-ink);
+	font-family: "Noto Serif", Georgia, Times, "Times New Roman", serif !important;
+	font-size: 1.375rem !important;
+	font-weight: 700;
+	line-height: 1.3;
+	text-transform: none;
+
+	a,
+	a:visited {
+		color: var(--alps-ll-ink);
+	}
+
+	a:focus-visible {
+		outline: none;
+	}
+}
+
+.alps-ll.alps-ll .alps-ll__intro-text {
+	max-width: 64ch;
+	color: #33454b;
+	font-family: "Noto Serif", Georgia, Times, "Times New Roman", serif;
+	font-size: 0.9375rem;
+	line-height: 1.65;
+}
+
+.alps-ll__more {
+	display: inline-block;
+	margin-top: 12px;
+	font-size: 0.875rem;
+	font-weight: 700;
+	letter-spacing: 0.02em;
+}
+
+.alps-ll__intro:hover .alps-ll__more {
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+
+// Compact under a hero: one row.
+.alps-ll.alps-ll .alps-ll__intro--compact {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 4px 14px;
+	padding: 14px 22px;
+
+	.alps-ll__eyebrow,
+	.alps-ll__more {
+		margin: 0;
+	}
+
+	.alps-ll__intro-title {
+		flex: 1 1 auto;
+		margin: 0 !important;
+		font-size: 1.0625rem !important;
+	}
+}
+
+// Lessons.
+.alps-ll.alps-ll .alps-ll__list {
+	display: grid;
+	gap: 12px;
+	margin: 0 !important;
+	padding: 0 !important;
+	list-style: none;
+	counter-reset: none;
+}
+
+.alps-ll.alps-ll .alps-ll__item {
+	position: relative;
+	display: flex;
+	gap: 18px;
+	align-items: flex-start;
+	margin: 0;
+	padding: 18px 22px 18px 18px;
+	border-width: 1px;
+	border-style: solid;
+	border-radius: var(--alps-ll-radius);
+	background: #fff;
+	list-style: none;
+	transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+
+	&::before,
+	&::marker {
+		content: none;
+	}
+
+	&:not(.is-upcoming):hover {
+		transform: translateY(-1px);
+		box-shadow: 0 8px 20px rgba(1, 22, 30, 0.08);
+	}
+
+	&:focus-within {
+		box-shadow: 0 0 0 3px rgba(0, 127, 152, 0.25);
+	}
+}
+
+.alps-ll.alps-ll .alps-ll__item.is-current {
+	border-width: 2px;
+	border-style: solid;
+	padding: 17px 21px 17px 17px;
+	background: var(--alps-ll-tint);
+}
+
+.alps-ll.alps-ll .alps-ll__item.is-upcoming {
+	border-style: dashed;
+	background: #fafbfb;
+	color: var(--alps-ll-muted);
+}
+
+.alps-ll__num {
+	display: flex;
+	flex: 0 0 48px;
+	align-items: center;
+	justify-content: center;
+	width: 48px;
+	height: 48px;
+	border-radius: 50%;
+	color: #fff;
+	font-size: 1.25rem;
+	font-weight: 700;
+	line-height: 1;
+	font-variant-numeric: tabular-nums;
+}
+
+.alps-ll.alps-ll .is-upcoming .alps-ll__num {
+	border: 2px solid #c9d3d6;
+	background: transparent;
+	color: #7d8b90;
+}
+
+.alps-ll__body {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.alps-ll.alps-ll .alps-ll__meta {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px 10px;
+	margin-bottom: 4px;
+}
+
+.alps-ll__date {
+	font-size: 0.8125rem;
+	font-weight: 700;
+	line-height: 1.4;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+}
+
+.alps-ll.alps-ll .is-upcoming .alps-ll__date {
+	color: var(--alps-ll-muted);
+}
+
+.alps-ll__badge {
+	display: inline-block;
+	padding: 3px 10px;
+	border-radius: 999px;
+	color: #fff;
+	font-size: 0.6875rem;
+	font-weight: 700;
+	line-height: 1.4;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+
+.alps-ll.alps-ll .alps-ll__badge--soon {
+	background: #e8edee;
+	color: var(--alps-ll-muted);
+}
+
+.alps-ll.alps-ll .alps-ll__title {
+	margin: 0 !important;
+	font-family: "Noto Sans", "Helvetica", "Arial", sans-serif !important;
+	padding: 0;
+	color: var(--alps-ll-ink);
+	font-size: 1.1875rem !important;
+	font-weight: 600;
+	line-height: 1.35;
+	text-transform: none;
+
+}
+
+.alps-ll.alps-ll.alps-ll.alps-ll.alps-ll .alps-ll__title a:hover {
+	text-decoration: underline !important;
+	text-decoration-thickness: 1px !important;
+	text-underline-offset: 3px;
+}
+
+.alps-ll.alps-ll .is-upcoming .alps-ll__title {
+	color: var(--alps-ll-muted);
+	font-weight: 500;
+}
+
+.alps-ll.alps-ll .alps-ll__readings {
+	margin-top: 8px;
+	color: var(--alps-ll-muted);
+	font-size: 0.9375rem;
+	line-height: 1.5;
+
+	span {
+		font-weight: 700;
+	}
+}
+
+.alps-ll.alps-ll .alps-ll__verse {
+	display: -webkit-box;
+	margin-top: 8px;
+	padding-left: 12px;
+	overflow: hidden;
+	border-left: 2px solid var(--alps-ll-border);
+	color: #33454b;
+	font-size: 0.9375rem;
+	font-style: italic;
+	line-height: 1.55;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	line-clamp: 2;
+}
+
+.alps-ll__sr {
+	position: absolute !important;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip: rect(0 0 0 0);
+	white-space: nowrap;
+}
+
+.alps-ll__empty {
+	color: var(--alps-ll-muted);
+}
+
+// Narrow columns and phones.
+@container alps-ll (max-width: 480px) {
+	.alps-ll.alps-ll .alps-ll__item {
+		gap: 14px;
+		padding: 16px;
+	}
+
+	.alps-ll.alps-ll .alps-ll__item.is-current {
+		padding: 15px;
+	}
+
+	.alps-ll__num {
+		flex-basis: 38px;
+		width: 38px;
+		height: 38px;
+		font-size: 1.0625rem;
+	}
+
+	.alps-ll__intro {
+		padding: 22px 20px 20px;
+	}
+
+	.alps-ll.alps-ll .alps-ll__intro-title {
+		font-size: 1.3125rem !important;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.alps-ll__intro,
+	.alps-ll.alps-ll .alps-ll__item {
+		transition: none;
+	}
+
+	.alps-ll__intro:hover,
+	.alps-ll.alps-ll .alps-ll__item:not(.is-upcoming):hover {
+		transform: none;
+	}
+}
+
+// The theme indents paragraphs and headings in columns.
+.alps-ll.alps-ll.alps-ll,
+.alps-ll.alps-ll.alps-ll * {
+	text-indent: 0 !important;
+}
+
+// ---------------------------------------------------------------------------
+// Video thumbnails (all layouts). Above the card's stretched title link.
+
+.alps-ll.alps-ll.alps-ll.alps-ll a.alps-ll__video {
+	position: relative;
+	z-index: 2;
+	display: block;
+	overflow: hidden;
+	aspect-ratio: 16 / 9;
+	border-radius: 8px;
+	background: #01161e !important;
+
+	img {
+		display: block;
+		width: 100%;
+		height: 100%;
+		max-width: none;
+		margin: 0;
+		object-fit: cover;
+		transition: transform 0.25s ease, opacity 0.25s ease;
+	}
+
+	&:hover img {
+		transform: scale(1.04);
+		opacity: 0.85;
+	}
+
+	&:focus-visible {
+		outline: 3px solid #9ae1f0;
+		outline-offset: 3px;
+	}
+}
+
+.alps-ll__play {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	width: var(--alps-ll-play, 44px);
+	height: var(--alps-ll-play, 44px);
+	border-radius: 50%;
+	background: rgba(1, 22, 30, 0.72);
+	box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+	transform: translate(-50%, -50%);
+	transition: background-color 0.2s ease, transform 0.2s ease;
+
+	&::after {
+		content: "";
+		position: absolute;
+		top: 50%;
+		left: 54%;
+		border-style: solid;
+		border-width: calc(var(--alps-ll-play, 44px) * 0.2) 0 calc(var(--alps-ll-play, 44px) * 0.2) calc(var(--alps-ll-play, 44px) * 0.32);
+		border-color: transparent transparent transparent #fff;
+		transform: translate(-50%, -50%);
+	}
+}
+
+.alps-ll__video:hover .alps-ll__play {
+	background: #c4302b;
+	transform: translate(-50%, -50%) scale(1.06);
+}
+
+.alps-ll__frame {
+	display: block;
+	width: 100%;
+	aspect-ratio: 16 / 9;
+	height: auto;
+	border: 0;
+	border-radius: 8px;
+	background: #000;
+}
+
+// ---------------------------------------------------------------------------
+// Layout "side": the thumbnail right of the text, under it in narrow columns.
+
+.alps-ll__side {
+	flex: 0 0 176px;
+	align-self: center;
+}
+
+@container alps-ll (max-width: 600px) {
+	.alps-ll--side.alps-ll .alps-ll__item {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
+		row-gap: 12px;
+	}
+
+	.alps-ll__side {
+		grid-column: 2;
+		max-width: 220px;
+	}
+}
+
+// ---------------------------------------------------------------------------
+// Layout "hero": this week's lesson large on top, compact rows below.
+
+.alps-ll__hero {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 24px;
+	align-items: center;
+	margin: 0 0 20px;
+	padding: 28px;
+	border-radius: 16px;
+	color: #fff;
+
+	&.has-video {
+		grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+	}
+}
+
+.alps-ll.alps-ll .alps-ll__hero-date {
+	margin-bottom: 6px;
+	color: #fff;
+	font-size: 0.875rem;
+	font-weight: 600;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+}
+
+.alps-ll.alps-ll .alps-ll__hero-title {
+	margin: 0 0 14px !important;
+	padding: 0;
+	color: #fff;
+	font-family: "Noto Sans", "Helvetica", "Arial", sans-serif !important;
+	font-size: 1.625rem !important;
+	font-weight: 700;
+	line-height: 1.25;
+	text-transform: none;
+
+	a,
+	a:visited {
+		color: #fff;
+	}
+
+	a:hover {
+		text-decoration: underline !important;
+		text-underline-offset: 4px;
+	}
+}
+
+.alps-ll.alps-ll .alps-ll__hero .alps-ll__eyebrow {
+	color: #fff;
+	opacity: 0.9;
+}
+
+.alps-ll.alps-ll .alps-ll__hero .alps-ll__readings {
+	color: #fff;
+}
+
+.alps-ll.alps-ll .alps-ll__hero .alps-ll__verse {
+	display: block;
+	margin-top: 12px;
+	border-left-color: rgba(255, 255, 255, 0.6);
+	color: #fff;
+	-webkit-line-clamp: unset;
+	line-clamp: unset;
+}
+
+.alps-ll.alps-ll.alps-ll.alps-ll a.alps-ll__button {
+	display: inline-block;
+	margin-top: 18px;
+	padding: 10px 18px;
+	border-radius: 999px;
+	background: #fff !important;
+	color: #01161e;
+	font-size: 0.875rem;
+	font-weight: 700;
+	line-height: 1.2;
+	transition: background-color 0.15s ease;
+
+	&:hover {
+		background: #9ae1f0 !important;
+	}
+}
+
+.alps-ll__hero-media {
+	--alps-ll-play: 64px;
+}
+
+.alps-ll__hero .alps-ll__video,
+.alps-ll__hero .alps-ll__frame {
+	box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+}
+
+@container alps-ll (max-width: 680px) {
+	.alps-ll__hero.has-video {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.alps-ll__hero-media {
+		order: -1;
+	}
+
+	.alps-ll__hero {
+		padding: 20px;
+	}
+
+	.alps-ll.alps-ll .alps-ll__hero-title {
+		font-size: 1.375rem !important;
+	}
+}
+
+// Compact rows: the hero lesson stays in the list, marked.
+.alps-ll--hero .alps-ll__item {
+	align-items: center;
+}
+
+.alps-ll.alps-ll.alps-ll.alps-ll a.alps-ll__chip {
+	position: relative;
+	z-index: 2;
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	margin-top: 8px;
+	padding: 4px 12px 4px 6px;
+	border-radius: 999px;
+	background: #f0f3f4 !important;
+	color: var(--alps-ll-ink);
+	font-size: 0.8125rem;
+	font-weight: 700;
+	line-height: 1.4;
+
+	&:hover {
+		background: #fde8e7 !important;
+		color: #a3201b;
+	}
+}
+
+.alps-ll__chip-icon {
+	position: relative;
+	width: 20px;
+	height: 20px;
+	border-radius: 50%;
+	background: #c4302b;
+
+	&::after {
+		content: "";
+		position: absolute;
+		top: 50%;
+		left: 55%;
+		border-style: solid;
+		border-width: 4px 0 4px 7px;
+		border-color: transparent transparent transparent #fff;
+		transform: translate(-50%, -50%);
+	}
+}
+
+// ---------------------------------------------------------------------------
+// Layout "media": a 16:9 tile on the left, the video's thumbnail or the number.
+
+.alps-ll--media.alps-ll .alps-ll__item {
+	align-items: center;
+	padding: 14px 20px 14px 14px;
+}
+
+.alps-ll--media.alps-ll .alps-ll__item.is-current {
+	padding: 13px 19px 13px 13px;
+}
+
+.alps-ll__tile {
+	--alps-ll-play: 38px;
+
+	position: relative;
+	flex: 0 0 200px;
+	overflow: hidden;
+	aspect-ratio: 16 / 9;
+	border-radius: 8px;
+	background: #e8edee;
+}
+
+.alps-ll__tile-num {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	color: #fff;
+	font-size: 2.25rem;
+	font-weight: 700;
+	line-height: 1;
+	pointer-events: none;
+}
+
+.alps-ll.alps-ll .is-upcoming .alps-ll__tile-num {
+	color: #9aa7ab;
+}
+
+// On a thumbnail or the cover the number is the same corner badge.
+.alps-ll__video + .alps-ll__tile-num,
+.alps-ll.alps-ll .alps-ll__tile--cover .alps-ll__tile-num {
+	inset: 10px auto auto 10px;
+	z-index: 3;
+	width: 40px;
+	height: 40px;
+	border-radius: 50%;
+	background: rgba(1, 22, 30, 0.85);
+	box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85);
+	color: #fff;
+	font-size: 1.125rem;
+}
+
+// No video: the quarter cover, cropped and dimmed; grey for upcoming lessons.
+.alps-ll__tile--cover {
+	background: #01161e;
+}
+
+.alps-ll.alps-ll .alps-ll__tile-img {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	margin: 0;
+	object-fit: cover;
+	object-position: center 52%;
+	opacity: 0.8;
+	// Enlarged from the left so the cover's pale right-hand band stays out of view.
+	transform: scale(1.3);
+	transform-origin: 30% 52%;
+	transition: opacity 0.2s ease, transform 0.3s ease;
+}
+
+.alps-ll.alps-ll .alps-ll__item:not(.is-upcoming):hover .alps-ll__tile-img {
+	opacity: 1;
+	transform: scale(1.36);
+}
+
+.alps-ll.alps-ll .is-upcoming .alps-ll__tile--cover .alps-ll__tile-img {
+	filter: grayscale(1);
+	opacity: 0.4;
+}
+
+// Placeholder "none": keep the text in line with the rows that have a tile.
+.alps-ll--media.alps-ll .alps-ll__item.no-video:not(:has(.alps-ll__tile)) .alps-ll__body {
+	margin-left: 218px;
+}
+
+@container alps-ll (max-width: 560px) {
+	.alps-ll--media.alps-ll .alps-ll__item {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 12px;
+	}
+
+	.alps-ll__tile {
+		width: 100%;
+	}
+
+	// Without a video the tile shrinks to a small square beside the title.
+	.alps-ll--media.alps-ll .alps-ll__item.no-video:has(.alps-ll__tile) {
+		grid-template-columns: 64px minmax(0, 1fr);
+		align-items: start;
+	}
+
+	.alps-ll--media.alps-ll .no-video .alps-ll__tile {
+		aspect-ratio: 1;
+	}
+
+	.alps-ll--media.alps-ll .no-video .alps-ll__tile-num {
+		font-size: 1.5rem;
+	}
+
+	// The badge sits in the middle of the small square.
+	.alps-ll.alps-ll .no-video .alps-ll__tile--cover .alps-ll__tile-num {
+		inset: 50% auto auto 50%;
+		font-size: 1.125rem;
+		transform: translate(-50%, -50%);
+	}
+
+	.alps-ll--media.alps-ll .alps-ll__item.no-video .alps-ll__body {
+		margin-left: 0;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.alps-ll.alps-ll.alps-ll.alps-ll a.alps-ll__video img,
+	.alps-ll__play {
+		transition: none;
+	}
+
+	.alps-ll.alps-ll.alps-ll.alps-ll a.alps-ll__video:hover img {
+		transform: none;
+	}
+}
+
+// Small labels in Noto Sans; the theme sets Noto Serif on paragraphs.
+.alps-ll.alps-ll .alps-ll__eyebrow,
+.alps-ll.alps-ll .alps-ll__hero-date,
+.alps-ll.alps-ll .alps-ll__meta,
+.alps-ll.alps-ll .alps-ll__more,
+.alps-ll.alps-ll .alps-ll__button,
+.alps-ll.alps-ll .alps-ll__chip {
+	font-family: "Noto Sans", "Helvetica", "Arial", sans-serif !important;
+}
+
+// Page columns around the list: next to each other a narrow side column (the
+// support banner) has unreadably small text below about 1280px, so up to there
+// the columns stack (earlier than the theme's 1100px), the lesson list first and
+// the other columns below it at a readable, not oversized, width.
+$alps-ll-cols: '.text .wp-block-columns:not(.is-not-stacked-on-mobile):has(> .wp-block-column > .alps-ll)';
+
+@media (max-width: 1280px) {
+	#{$alps-ll-cols} {
+		flex-wrap: wrap !important;
+	}
+
+	#{$alps-ll-cols} > .wp-block-column {
+		flex-basis: 100% !important;
+		margin-left: 0 !important;
+	}
+
+	#{$alps-ll-cols} > .wp-block-column:not(:has(> .alps-ll)) {
+		order: 1;
+		position: static !important;
+		max-width: 360px;
+		margin-inline: auto !important;
+	}
+}

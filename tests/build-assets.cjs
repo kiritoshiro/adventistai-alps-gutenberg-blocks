@@ -13,6 +13,7 @@ const newspaper = JSON.parse(fs.readFileSync(path.join(root, 'src/newspaper-post
 const external = JSON.parse(fs.readFileSync(path.join(root, 'src/external-posts/block.json'), 'utf8'));
 const podcast = JSON.parse(fs.readFileSync(path.join(root, 'src/podcast-season/block.json'), 'utf8'));
 const vienas = JSON.parse(fs.readFileSync(path.join(root, 'src/vienas-balsas/block.json'), 'utf8'));
+const lessons = JSON.parse(fs.readFileSync(path.join(root, 'src/lesson-list/block.json'), 'utf8'));
 const registered = new Map();
 const stub = new Proxy(function () { return stub; }, { get(target, key) { return Reflect.has(target, key) ? Reflect.get(target, key) : stub; } });
 const wp = {
@@ -25,8 +26,8 @@ wp.blockEditor = { useBlockProps: () => ({}), InspectorControls: stub, BlockCont
 const bundle = fs.readFileSync(path.join(root, 'dist/blocks.build.js'), 'utf8');
 vm.runInNewContext(bundle, { window: { wp }, wp, console, URL }, { timeout: 5000 });
 
-assert.deepEqual([...registered.keys()], [metadata.name, youtube.name, books.name, newspaper.name, external.name, podcast.name, vienas.name], 'All seven blocks register, nothing else');
-for (const data of [metadata, youtube, books, newspaper, external, podcast, vienas]) {
+assert.deepEqual([...registered.keys()], [metadata.name, youtube.name, books.name, newspaper.name, external.name, podcast.name, vienas.name, lessons.name], 'All eight blocks register, nothing else');
+for (const data of [metadata, youtube, books, newspaper, external, podcast, vienas, lessons]) {
   const block = registered.get(data.name);
   assert.equal(typeof block.edit, 'function', `${data.name} has an editor`);
   assert.equal(block.save(), null, `${data.name} is rendered in PHP`);
@@ -62,6 +63,9 @@ vm.runInNewContext(view, { window: windowStub, document: documentStub, URLSearch
 listeners.click({ target: cards[1] });
 assert.equal(player.child.src, 'https://www.youtube-nocookie.com/embed/v2aaaaaaaaa?autoplay=1&playsinline=1&rel=0&playlist=v3aaaaaaaaa%2Cv1aaaaaaaaa', 'Clicking a card plays it, then the following videos');
 assert.equal(player.child.referrerPolicy, 'strict-origin-when-cross-origin');
+// Lesson list front end: the hero video plays in place, with a referrer (YouTube error 153).
+const llView = fs.readFileSync(path.join(root, 'dist/lesson-list.js'), 'utf8');
+assert(llView.length < 2000 && llView.includes('youtube-nocookie.com/embed/') && llView.includes('strict-origin-when-cross-origin'), `Lesson list player is youtube-nocookie with a referrer (JS ${llView.length} B)`);
 // Exercise the real editor function: opening does not mutate saved content and
 // controls update only their attributes. The server preview receives the settings.
 const bookDefaults = Object.fromEntries(Object.entries(books.attributes).map(([key, value]) => [key, value.default]));
