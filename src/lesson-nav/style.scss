@@ -116,7 +116,7 @@
 	font-weight: 600;
 }
 
-.alps-ln__step-title {
+.alps-ln__step-name {
 	display: block;
 	font-size: 0.9375rem;
 	font-weight: 600;
@@ -129,7 +129,7 @@
 	color: var(--alps-ln-accent);
 }
 
-a.alps-ln__step:hover .alps-ln__step-title,
+a.alps-ln__step:hover .alps-ln__step-name,
 a.alps-ln__row-link:hover .alps-ln__row-title {
 	color: #005b6d;
 }
@@ -144,7 +144,7 @@ a.alps-ln__row-link:hover .alps-ln__row-title {
 	font-weight: 600;
 }
 
-.alps-ln .is-upcoming .alps-ln__step-title,
+.alps-ln .is-upcoming .alps-ln__step-name,
 .alps-ln .is-upcoming .alps-ln__row-title {
 	color: var(--alps-ln-muted);
 	font-weight: 500;
@@ -292,28 +292,8 @@ a.alps-ln__row-link:hover .alps-ln__row-title {
 		padding: 10px 8px;
 	}
 
-	.alps-ln--pager .alps-ln__step-title {
+	.alps-ln--pager .alps-ln__step-name {
 		font-size: 0.8125rem;
-	}
-}
-
-// On a phone: "Ankstesnė" over "3 pamoka"; above the text only that, without the title.
-@container alps-ln (max-width: 330px) {
-	.alps-ln__sep {
-		display: none;
-	}
-
-	.alps-ln__step-name {
-		display: block;
-	}
-
-	.alps-ln--pager:first-child .alps-ln__step-title {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
 	}
 }
 

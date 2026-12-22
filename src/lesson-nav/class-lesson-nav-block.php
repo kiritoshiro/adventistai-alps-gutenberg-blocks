@@ -87,8 +87,10 @@ class LessonNavBlock
             return '<span class="' . $class . ' ' . $class . '--' . $direction . ' is-empty"></span>';
         }
         $label = 'prev' === $direction ? __('Ankstesnė', 'alps-gutenberg-blocks') : __('Kita', 'alps-gutenberg-blocks');
-        $text = '<span class="alps-ln__step-text"><span class="alps-ln__step-label">' . esc_html($label) . '<span class="alps-ln__sep"> · </span><span class="alps-ln__step-name">' . esc_html(self::name($item)) . '</span></span> '
-            . '<span class="alps-ln__step-title">' . esc_html($item['number'] ? $item['title'] : '') . '</span>'
+        // Only the number shows; the lesson's title is there for screen readers.
+        $text = '<span class="alps-ln__step-text"><span class="alps-ln__step-label">' . esc_html($label) . '</span> '
+            . '<span class="alps-ln__step-name">' . esc_html(self::name($item)) . '</span>'
+            . ($item['number'] ? '<span class="alps-ln__sr">: ' . esc_html($item['title']) . '</span>' : '')
             . ($item['upcoming'] ? ' <span class="alps-ln__soon">' . esc_html__('Netrukus', 'alps-gutenberg-blocks') . '</span>' : '') . '</span>';
         $inner = 'prev' === $direction ? self::arrow('prev') . $text : $text . self::arrow('next');
         $classes = $class . ' ' . $class . '--' . $direction;

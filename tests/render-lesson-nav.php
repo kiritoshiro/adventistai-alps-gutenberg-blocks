@@ -71,6 +71,7 @@ check('on another post: the list without a position', ($html = $at(99)) && strpo
 // Previous and next.
 $html = $at(11, ['layout' => 'pager']);
 check('pager: previous is the introduction, next is lesson 2', strpos($html, 'alps-ln__step--prev" href="https://example.test/?p=10" rel="prev"') !== false && strpos($html, 'alps-ln__step--next" href="https://example.test/?p=12" rel="next"') !== false);
+check('pager: the number shows, the title is for screen readers', strpos($html, '<span class="alps-ln__step-name">2 pamoka</span><span class="alps-ln__sr">: Antra</span>') !== false && strpos($html, '<span class="alps-ln__step-name">Įžanga</span></span>') !== false);
 $html = $at(10, ['layout' => 'pager']);
 check('pager: nothing before the introduction, next stays on the right', strpos($html, 'alps-ln__step--prev is-empty"></span>') !== false && strpos($html, 'rel="next"') !== false);
 $html = $at(12, ['layout' => 'pager']);
