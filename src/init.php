@@ -18,6 +18,7 @@ require_once __DIR__ . '/external-posts/class-external-posts-block.php';
 require_once __DIR__ . '/podcast-season/class-podcast-season-block.php';
 require_once __DIR__ . '/vienas-balsas/class-vienas-balsas-block.php';
 require_once __DIR__ . '/lesson-list/class-lesson-list-block.php';
+require_once __DIR__ . '/lesson-nav/class-lesson-nav-block.php';
 
 function alps_gutenberg_blocks_init()
 {
@@ -52,5 +53,6 @@ function alps_gutenberg_blocks_init()
     (new \ALPS\Gutenberg\Blocks\PodcastSeasonBlock())->init();
     (new \ALPS\Gutenberg\Blocks\VienasBalsasBlock())->init();
     (new \ALPS\Gutenberg\Blocks\LessonListBlock())->init();
+    (new \ALPS\Gutenberg\Blocks\LessonNavBlock())->init();
 }
 add_action('init', 'alps_gutenberg_blocks_init');
