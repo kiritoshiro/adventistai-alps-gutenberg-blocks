@@ -156,11 +156,18 @@ class LessonListBlock
             }
         }
         foreach ($urls as $url) {
-            if (preg_match('~^(?:https?:)?//(?:www\.|m\.)?(?:youtube(?:-nocookie)?\.com/(?:watch\?(?:[^#\s]*&)?v=|embed/|shorts/|live/)|youtu\.be/)([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-])~i', trim($url), $m)) {
-                return $m[1];
+            $id = self::videoId($url);
+            if ('' !== $id) {
+                return $id;
             }
         }
         return '';
+    }
+
+    /** The ID in a YouTube address, or ''. */
+    public static function videoId($url)
+    {
+        return preg_match('~^(?:https?:)?//(?:www\.|m\.)?(?:youtube(?:-nocookie)?\.com/(?:watch\?(?:[^#\s]*&)?v=|embed/|shorts/|live/)|youtu\.be/)([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-])~i', trim($url), $m) ? $m[1] : '';
     }
 
     /** The first real paragraph of the introduction, shortened. */
@@ -288,7 +295,7 @@ class LessonListBlock
         if ($lesson['week']) {
             $out .= '<p class="alps-ll__hero-date"><time datetime="' . esc_attr($lesson['week'][1]) . '">' . esc_html($lesson['week'][0]) . '</time></p>';
         }
-        $out .= '<h' . $this->level . ' class="alps-ll__hero-title"><a href="' . esc_url($lesson['url']) . '">' . esc_html($lesson['title']) . '</a></h' . $this->level . '>'
+        $out .= '<h' . $this->level . ' class="alps-ll__hero-title" data-bible-skip><a href="' . esc_url($lesson['url']) . '">' . esc_html($lesson['title']) . '</a></h' . $this->level . '>'
             . $this->details($lesson, $showReadings, $showVerse)
             . '<a class="alps-ll__button" href="' . esc_url($lesson['url']) . '" aria-hidden="true" tabindex="-1">' . esc_html__('Skaityti pamoką', 'alps-gutenberg-blocks') . ' →</a>'
             . '</div>';
@@ -307,7 +314,7 @@ class LessonListBlock
     {
         $out = '<div class="alps-ll__intro u-theme--border-color--dark--left' . ($compact ? ' alps-ll__intro--compact' : '') . '">'
             . '<p class="alps-ll__eyebrow u-theme--color--dark">' . esc_html__('Įžanga', 'alps-gutenberg-blocks') . '</p>'
-            . '<h' . $this->level . ' class="alps-ll__intro-title"><a href="' . esc_url($intro['url']) . '">' . esc_html(preg_replace('/^Įžanga\s*[–—:-]\s*/u', '', $intro['title'])) . '</a></h' . $this->level . '>';
+            . '<h' . $this->level . ' class="alps-ll__intro-title" data-bible-skip><a href="' . esc_url($intro['url']) . '">' . esc_html(preg_replace('/^Įžanga\s*[–—:-]\s*/u', '', $intro['title'])) . '</a></h' . $this->level . '>';
         $text = $compact ? '' : self::introText($intro['content']);
         if ('' !== $text) {
             $out .= '<p class="alps-ll__intro-text">' . esc_html($text) . '</p>';
@@ -404,7 +411,7 @@ class LessonListBlock
                 /* translators: %d: lesson number */
                 $number = sprintf(__('%d pamoka:', 'alps-gutenberg-blocks'), $lesson['number']);
                 $label = '<span class="alps-ll__sr">' . esc_html($number) . ' </span>' . esc_html($lesson['title']);
-                $output .= '<h' . $this->level . ' class="alps-ll__title">' . ($lesson['upcoming'] ? $label : '<a href="' . esc_url($lesson['url']) . '">' . $label . '</a>') . '</h' . $this->level . '>';
+                $output .= '<h' . $this->level . ' class="alps-ll__title" data-bible-skip>' . ($lesson['upcoming'] ? $label : '<a href="' . esc_url($lesson['url']) . '">' . $label . '</a>') . '</h' . $this->level . '>';
                 if ('hero' === $layout) {
                     // Compact rows under the hero: readings only, and a link that plays the video.
                     $output .= $this->details($lesson, $showReadings, false);

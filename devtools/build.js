@@ -52,6 +52,9 @@ const packageFiles = [
   'src/lesson-list/class-lesson-list-block.php',
   'dist/lesson-list.css',
   'dist/lesson-list.js',
+  'src/lesson-nav/block.json',
+  'src/lesson-nav/class-lesson-nav-block.php',
+  'dist/lesson-nav.css',
 ];
 const editorStyles = ['src/latest-posts/editor.scss', 'src/youtube-channel/editor.scss'];
 
@@ -78,6 +81,7 @@ async function buildAssets() {
   fs.writeFileSync(path.join(root, 'dist/book-showcase.css'), sass.compile(path.join(root, 'src/book-showcase/style.scss'), { style: 'compressed' }).css);
   fs.writeFileSync(path.join(root, 'dist/vienas-balsas.css'), sass.compile(path.join(root, 'src/vienas-balsas/style.scss'), { style: 'compressed' }).css);
   fs.writeFileSync(path.join(root, 'dist/lesson-list.css'), sass.compile(path.join(root, 'src/lesson-list/style.scss'), { style: 'compressed' }).css);
+  fs.writeFileSync(path.join(root, 'dist/lesson-nav.css'), sass.compile(path.join(root, 'src/lesson-nav/style.scss'), { style: 'compressed' }).css);
   fs.writeFileSync(path.join(root, 'dist/external-posts.css'), sass.compile(path.join(root, 'src/external-posts/style.scss'), { style: 'compressed' }).css);
   const css = editorStyles.map(file => sass.compile(path.join(root, file), { style: 'compressed' }).css);
   fs.writeFileSync(path.join(root, 'dist/blocks.editor.build.css'), css.join('\n'));

@@ -14,6 +14,7 @@ const external = JSON.parse(fs.readFileSync(path.join(root, 'src/external-posts/
 const podcast = JSON.parse(fs.readFileSync(path.join(root, 'src/podcast-season/block.json'), 'utf8'));
 const vienas = JSON.parse(fs.readFileSync(path.join(root, 'src/vienas-balsas/block.json'), 'utf8'));
 const lessons = JSON.parse(fs.readFileSync(path.join(root, 'src/lesson-list/block.json'), 'utf8'));
+const lessonNav = JSON.parse(fs.readFileSync(path.join(root, 'src/lesson-nav/block.json'), 'utf8'));
 const registered = new Map();
 const stub = new Proxy(function () { return stub; }, { get(target, key) { return Reflect.has(target, key) ? Reflect.get(target, key) : stub; } });
 const wp = {
@@ -26,8 +27,8 @@ wp.blockEditor = { useBlockProps: () => ({}), InspectorControls: stub, BlockCont
 const bundle = fs.readFileSync(path.join(root, 'dist/blocks.build.js'), 'utf8');
 vm.runInNewContext(bundle, { window: { wp }, wp, console, URL }, { timeout: 5000 });
 
-assert.deepEqual([...registered.keys()], [metadata.name, youtube.name, books.name, newspaper.name, external.name, podcast.name, vienas.name, lessons.name], 'All eight blocks register, nothing else');
-for (const data of [metadata, youtube, books, newspaper, external, podcast, vienas, lessons]) {
+assert.deepEqual([...registered.keys()], [metadata.name, youtube.name, books.name, newspaper.name, external.name, podcast.name, vienas.name, lessons.name, lessonNav.name], 'All nine blocks register, nothing else');
+for (const data of [metadata, youtube, books, newspaper, external, podcast, vienas, lessons, lessonNav]) {
   const block = registered.get(data.name);
   assert.equal(typeof block.edit, 'function', `${data.name} has an editor`);
   assert.equal(block.save(), null, `${data.name} is rendered in PHP`);
@@ -66,6 +67,12 @@ assert.equal(player.child.referrerPolicy, 'strict-origin-when-cross-origin');
 // Lesson list front end: the hero video plays in place, with a referrer (YouTube error 153).
 const llView = fs.readFileSync(path.join(root, 'dist/lesson-list.js'), 'utf8');
 assert(llView.length < 2500 && llView.includes('showModal') && llView.includes('youtube-nocookie.com/embed/') && llView.includes('strict-origin-when-cross-origin'), `Lesson list player is youtube-nocookie with a referrer (JS ${llView.length} B)`);
+const lnStyle = fs.readFileSync(path.join(root, 'dist/lesson-nav.css'), 'utf8');
+assert(lnStyle.length < 12000 && lnStyle.includes('.alps-ln--pager') && !/\$|@import|url\(/.test(lnStyle), `Lesson navigation CSS is compiled and small (${lnStyle.length} B)`);
+assert(/display:contents\s*!important/.test(lnStyle) && lnStyle.includes('.alps-ln--list~*'), 'What follows the list goes under the lesson in narrow windows');
+assert(/max-width:\s*900px/.test(lnStyle) && lnStyle.includes('.alps-ln__unit'), 'Narrow windows show the lessons and the quarters as numbers');
+assert(lnStyle.includes(':has(:focus-visible) .is-upcoming .alps-ln__row-text'), 'Keyboard users see the titles of lessons that are not links');
+assert(fs.readFileSync(path.join(root, 'dist/lesson-list.css'), 'utf8').includes('.alps-ll:not(.alps-ll--single)'), 'A lesson post with a video keeps its text before the side column');
 // The workflows run only this file, so the player's behaviour test runs from here.
 require('./lesson-list-view.cjs');
 // Exercise the real editor function: opening does not mutate saved content and
@@ -299,3 +306,17 @@ for (const file of ['dist/youtube-channel.css', 'dist/podcast-season.css']) {
   assert(!/#1e3a8a|30,\s*58,\s*138/i.test(text) && text.includes('#2f557f'), file + ' uses Denim');
 }
 console.log(`PASS: Vienas balsas editor controls, CSS (${vienasCss.length} B) and packaged assets; Denim in YouTube and podcast styles.`);
+
+// Pamokų navigacija: editor controls, the preview knows which post it is in, and the files are packaged.
+const navDefaults = Object.fromEntries(Object.entries(lessonNav.attributes).map(([k, v]) => [k, v.default]));
+const navUpdates = [];
+const navNodes = treeNodes(registered.get(lessonNav.name).edit({ attributes: navDefaults, setAttributes: v => navUpdates.push(v), context: { postId: 5650 } }));
+assert.equal(navUpdates.length, 0, 'Opening Pamokų navigacija preserves settings');
+for (const [label, key, value] of [['Išdėstymas', 'layout', 'pager'], ['Ketvirčio puslapis', 'page', '5648'], ['Ketvirčio kategorija', 'category', '92']]) {
+  navNodes.find(n => n.props?.label === label).props.onChange(value);
+  assert.equal(navUpdates.at(-1)[key], value, label + ' updates the correct setting');
+}
+assert.deepEqual([...navNodes.find(n => n.props?.label === 'Išdėstymas').props.options].map(o => o.value), lessonNav.attributes.layout.enum, 'The editor offers exactly the layouts of block.json');
+assert.equal(navNodes.find(n => n.props?.block === lessonNav.name).props.urlQueryArgs.post_id, 5650, 'The server preview is told the post');
+for (const p of ['src/lesson-nav/block.json', 'src/lesson-nav/class-lesson-nav-block.php', 'dist/lesson-nav.css']) assert(fs.existsSync(path.join(root, 'build/alps-gutenberg-blocks', p)), 'Packaged ' + p);
+console.log(`PASS: Pamokų navigacija editor controls, CSS (${lnStyle.length} B) and packaged assets.`);

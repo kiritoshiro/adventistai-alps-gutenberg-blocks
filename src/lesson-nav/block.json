@@ -1,0 +1,21 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "alps-gutenberg-blocks/lesson-nav",
+  "title": "Pamokų navigacija",
+  "category": "widgets",
+  "icon": "leftright",
+  "description": "Compact navigation between the Sabbath School lessons of one quarter, for the lesson posts: a compact list beside the text, or the previous and next lesson above and below it; and a list of all quarters for the quarter pages.",
+  "keywords": ["pamokos", "navigacija", "sabatos mokykla", "ketvirtis"],
+  "textdomain": "alps-gutenberg-blocks",
+  "supports": { "html": false },
+  "usesContext": ["postId"],
+  "attributes": {
+    "category": { "type": "string", "default": "" },
+    "layout": { "type": "string", "enum": ["list", "pager", "quarters"], "default": "list" },
+    "page": { "type": "string", "default": "" }
+  },
+  "editorScript": "alps-gb",
+  "editorStyle": ["alps-gb-editor", "alps-gb-lesson-nav"],
+  "style": "alps-gb-lesson-nav"
+}

@@ -443,6 +443,23 @@
 	}
 }
 
+// Verse references made by the Bible plugin (wp-bible) in readings and verses:
+// they look like the text around them and stand above the card's stretched link.
+.alps-ll.alps-ll.alps-ll.alps-ll .bible-ref {
+	position: relative;
+	z-index: 2;
+	font-weight: inherit;
+	text-transform: none;
+}
+
+// The video above a lesson post's text (Pamokų navigacija).
+.alps-ll--single {
+	--alps-ll-play: 64px;
+
+	max-width: 560px;
+	margin: 0 auto 28px;
+}
+
 .alps-ll__play {
 	position: absolute;
 	top: 50%;
@@ -820,24 +837,54 @@ dialog.alps-ll-dialog {
 	margin-left: 218px;
 }
 
+// In a narrower column the tile gets smaller and stays beside the text.
 @container alps-ll (max-width: 560px) {
 	.alps-ll--media.alps-ll .alps-ll__item {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		gap: 12px;
+		gap: 14px;
+		align-items: flex-start;
+		padding: 12px 14px 12px 12px;
+	}
+
+	.alps-ll--media.alps-ll .alps-ll__item.is-current {
+		padding: 11px 13px 11px 11px;
 	}
 
 	.alps-ll__tile {
-		width: 100%;
+		--alps-ll-play: 32px;
+
+		flex-basis: 150px;
 	}
 
-	// Without a video the tile shrinks to a small one beside the title.
-	.alps-ll--media.alps-ll .alps-ll__item.no-video:has(.alps-ll__tile) {
-		grid-template-columns: 64px minmax(0, 1fr);
-		align-items: start;
+	.alps-ll__video + .alps-ll__tile-num,
+	.alps-ll.alps-ll .alps-ll__tile--cover .alps-ll__tile-num {
+		inset: 6px auto auto 6px;
+		width: 32px;
+		height: 32px;
+		font-size: 1rem;
 	}
 
+	.alps-ll--media.alps-ll .alps-ll__item.no-video:not(:has(.alps-ll__tile)) .alps-ll__body {
+		margin-left: 164px;
+	}
+}
+
+// On a phone the text runs around the picture and on below it, at the card's width.
+@container alps-ll (max-width: 400px) {
+	.alps-ll--media.alps-ll .alps-ll__item {
+		display: flow-root;
+	}
+
+	.alps-ll--media.alps-ll .alps-ll__tile {
+		--alps-ll-play: 28px;
+
+		float: left;
+		width: 96px;
+		margin: 2px 12px 6px 0;
+	}
+
+	// The number on a colour is a small square, the cover an upright tile.
 	.alps-ll--media.alps-ll .no-video .alps-ll__tile {
+		width: 64px;
 		aspect-ratio: 1;
 	}
 
@@ -845,24 +892,29 @@ dialog.alps-ll-dialog {
 		font-size: 1.5rem;
 	}
 
-	// The badge sits in the middle of the small square.
-	// The cover fills an upright tile, with the badge in the same corner.
-	.alps-ll--media.alps-ll .alps-ll__item.no-video:has(.alps-ll__tile--cover) {
-		grid-template-columns: 80px minmax(0, 1fr);
-	}
-
 	.alps-ll--media.alps-ll .no-video .alps-ll__tile--cover {
 		aspect-ratio: 5 / 7;
 	}
 
-	.alps-ll.alps-ll .no-video .alps-ll__tile--cover .alps-ll__tile-num {
-		inset: 6px auto auto 6px;
-		width: 32px;
-		height: 32px;
-		font-size: 1rem;
+	.alps-ll--media.alps-ll .alps-ll__video + .alps-ll__tile-num,
+	.alps-ll--media.alps-ll .no-video .alps-ll__tile--cover .alps-ll__tile-num {
+		inset: 4px auto auto 4px;
+		width: 26px;
+		height: 26px;
+		font-size: 0.875rem;
 	}
 
-	.alps-ll--media.alps-ll .alps-ll__item.no-video .alps-ll__body {
+	.alps-ll--media.alps-ll.alps-ll .alps-ll__title {
+		font-size: 1.0625rem !important;
+		overflow-wrap: normal;
+		word-break: normal;
+	}
+
+	.alps-ll--media.alps-ll .alps-ll__verse {
+		clear: both;
+	}
+
+	.alps-ll--media.alps-ll .alps-ll__item.no-video:not(:has(.alps-ll__tile)) .alps-ll__body {
 		margin-left: 0;
 	}
 }
@@ -892,7 +944,9 @@ dialog.alps-ll-dialog {
 // support banner) has unreadably small text below about 1280px, so up to there
 // the columns stack (earlier than the theme's 1100px), the lesson list first and
 // the other columns below it at a readable, not oversized, width.
-$alps-ll-cols: '.text .wp-block-columns:not(.is-not-stacked-on-mobile):has(> .wp-block-column > .alps-ll)';
+// Not a lesson post's single video, nor columns with the navigation beside the
+// list: those are laid out in lesson-nav.
+$alps-ll-cols: '.text .wp-block-columns:not(.is-not-stacked-on-mobile):has(> .wp-block-column > .alps-ll:not(.alps-ll--single)):not(:has(> .wp-block-column > .alps-ln--list))';
 
 @media (max-width: 1280px) {
 	#{$alps-ll-cols} {
