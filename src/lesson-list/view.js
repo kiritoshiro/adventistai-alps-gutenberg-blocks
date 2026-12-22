@@ -14,7 +14,7 @@ document.querySelectorAll( '.alps-ll [data-alps-ll-video]' ).forEach( ( link ) =
     if ( event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey ) return;
     event.preventDefault();
     const frame = document.createElement( 'iframe' );
-    frame.src = 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&rel=0';
+    frame.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent( id ) + '?autoplay=1&rel=0';
     frame.title = link.getAttribute( 'aria-label' ) || 'YouTube';
     frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
     // YouTube refuses to play without a referrer (error 153), e.g. under Referrer-Policy: no-referrer.

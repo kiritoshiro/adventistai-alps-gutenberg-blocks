@@ -235,6 +235,7 @@ class LessonListBlock
      */
     public static function videoLink($id, $title, $size, $inline)
     {
+        /* translators: %s: lesson title */
         $label = sprintf(__('Žiūrėti vaizdo įrašą: %s', 'alps-gutenberg-blocks'), $title) . ($inline ? '' : ' (YouTube, ' . __('atsidaro naujame lange', 'alps-gutenberg-blocks') . ')');
         $dims = 'maxresdefault' === $size ? ['1280', '720'] : ('hqdefault' === $size ? ['480', '270'] : ['320', '180']);
         return '<a class="alps-ll__video" href="' . esc_url('https://www.youtube.com/watch?v=' . $id) . '" target="_blank" rel="noopener" aria-label="' . esc_attr($label) . '"' . ($inline ? ' data-alps-ll-video="' . esc_attr($id) . '"' : '') . '>'
@@ -278,9 +279,11 @@ class LessonListBlock
 
     private function hero($lesson, $eyebrow, $video, $showReadings, $showVerse)
     {
+        /* translators: %d: lesson number */
+        $number = sprintf(__('%d pamoka', 'alps-gutenberg-blocks'), $lesson['number']);
         $out = '<section class="alps-ll__hero u-theme--background-color--dark' . ($video ? ' has-video' : '') . '">'
             . '<div class="alps-ll__hero-text">'
-            . '<p class="alps-ll__eyebrow">' . esc_html($eyebrow) . ' · ' . esc_html(sprintf(__('%d pamoka', 'alps-gutenberg-blocks'), $lesson['number'])) . '</p>';
+            . '<p class="alps-ll__eyebrow">' . esc_html($eyebrow) . ' · ' . esc_html($number) . '</p>';
         if ($lesson['week']) {
             $out .= '<p class="alps-ll__hero-date"><time datetime="' . esc_attr($lesson['week'][1]) . '">' . esc_html($lesson['week'][0]) . '</time></p>';
         }
@@ -398,7 +401,9 @@ class LessonListBlock
                     $output .= '<span class="alps-ll__num' . ($lesson['upcoming'] ? '' : ' u-theme--background-color--dark') . '" aria-hidden="true">' . (int) $lesson['number'] . '</span>';
                 }
                 $output .= '<div class="alps-ll__body">' . $this->meta($lesson);
-                $label = '<span class="alps-ll__sr">' . esc_html(sprintf(__('%d pamoka:', 'alps-gutenberg-blocks'), $lesson['number'])) . ' </span>' . esc_html($lesson['title']);
+                /* translators: %d: lesson number */
+                $number = sprintf(__('%d pamoka:', 'alps-gutenberg-blocks'), $lesson['number']);
+                $label = '<span class="alps-ll__sr">' . esc_html($number) . ' </span>' . esc_html($lesson['title']);
                 $output .= '<h' . $this->level . ' class="alps-ll__title">' . ($lesson['upcoming'] ? $label : '<a href="' . esc_url($lesson['url']) . '">' . $label . '</a>') . '</h' . $this->level . '>';
                 if ('hero' === $layout) {
                     // Compact rows under the hero: readings only, and a link to the video.
