@@ -2,16 +2,18 @@
 // Standalone checks of the lesson pages' prefetching and purging; the Cloudflare plugin itself is not loaded.
 define('ABSPATH', __DIR__ . '/');
 $GLOBALS['hooks'] = $GLOBALS['cron'] = $GLOBALS['got'] = [];
-function add_action($hook, $fn) { $GLOBALS['hooks'][$hook] = $fn; }
-function add_filter($hook, $fn, $priority, $args) { $GLOBALS['hooks'][$hook] = $fn; $GLOBALS['args'] = $args; }
+function add_action($hook, $fn, $priority = 10, $args = 1) { $GLOBALS['hooks'][$hook] = $fn; }
+function add_filter($hook, $fn, $priority = 10, $args = 1) { $GLOBALS['hooks'][$hook] = $fn; $GLOBALS['args'] = $args; }
+function do_action($hook, $id) { $GLOBALS['fired'][] = [$hook, $id]; }
+function get_post_status($id) { return get_post($id)->post_status; }
 function sanitize_text_field($s) { return trim(strip_tags($s)); }
 function wp_strip_all_tags($s) { return trim(strip_tags($s)); }
 function absint($n) { return abs((int) $n); }
 function get_post($id) { foreach ($GLOBALS['posts'] as $p) { if ($p->ID === $id) { return $p; } } return null; }
 function get_the_title($p) { return $p->post_title; }
-function get_the_category($id) { return [(object) ['term_id' => 92]]; }
+function get_the_category($id) { return [(object) ['term_id' => get_post($id)->cat]]; }
 function get_permalink($p) { $id = is_object($p) ? $p->ID : $p; return get_post($id) ? 'https://example.test/' . $id . '/' : false; }
-function has_block($name, $post) { return false !== strpos($post->post_content, '<!-- wp:' . $name); }
+function has_block($name, $post) { $post = is_object($post) ? $post : get_post($post); return false !== strpos($post->post_content, '<!-- wp:' . $name); }
 function wp_next_scheduled($hook, $args) { return in_array([$hook, $args], $GLOBALS['cron'], true); }
 function wp_schedule_single_event($time, $hook, $args) { $GLOBALS['cron'][] = [$hook, $args]; }
 function wp_remote_get($url, $args) { $GLOBALS['got'][] = $url; return $GLOBALS['code'] ?? 200; }
@@ -60,6 +62,21 @@ check('another post keeps the plugin\'s own list', $purge(4) === [] && $GLOBALS[
 check('a quarter page purges the pages listing all quarters', $purge(5) === $u(6));
 check('an old quarter page too', $purge(7) === $u(5, 6));
 check('another page adds nothing', $purge(8) === [] && $purge(404) === []);
+
+// A lesson moved to another quarter; the block editor saves the category last.
+$GLOBALS['fired'] = [];
+$cache->remember(2);
+get_post(2)->post_content = str_replace('"page":5', '"page":6', $nav);
+check('the old quarter page is purged with the new one', $purge(2) === $u(1, 4, 5, 6));
+get_post(2)->cat = 93;
+$cache->moved(2, [93], [93], 'category', false, [92]);
+check('the new category starts another purge', $GLOBALS['fired'] === [['alps_gb_lesson_changed', 2]] && in_array('alps_gb_lesson_changed', $GLOBALS['hooks']['cloudflare_purge_url_actions'](['deleted_post']), true));
+check('with both quarters', $purge(2) === $u(1, 11, 4, 5, 6));
+$cache->moved(2, [93], [93], 'category', false, [93]);
+$cache->moved(2, [7], [7], 'post_tag', false, []);
+$cache->moved(4, [93], [93], 'category', false, [92]);
+$cache->moved(3, [93], [93], 'category', false, [92]);
+check('nothing for the same category, tags, other or scheduled posts', count($GLOBALS['fired']) === 1);
 
 $cache->warm($u(1, 2));
 check('loads every address', $GLOBALS['got'] === $u(1, 2));

@@ -14,12 +14,37 @@ if (! defined('ABSPATH')) {
 class LessonCache
 {
     const WARM = 'alps_gb_warm_lessons';
+    const CHANGED = 'alps_gb_lesson_changed';
+
+    /** Post ID => its [category, quarter page] pairs before this request changed it. */
+    private static $before = [];
 
     public function init()
     {
         add_action('wp_load_speculation_rules', [$this, 'prefetch']);
         add_filter('cloudflare_purge_by_url', [$this, 'purge'], 10, 2);
         add_action(self::WARM, [$this, 'warm']);
+        add_action('pre_post_update', [$this, 'remember']);
+        add_action('set_object_terms', [$this, 'moved'], 10, 6);
+    }
+
+    public function remember($postId)
+    {
+        $post = get_post($postId);
+        if ($post && 'post' === $post->post_type && ! isset(self::$before[$post->ID])) {
+            self::$before[$post->ID] = LessonNavBlock::uses($post);
+        }
+    }
+
+    /**
+     * The block editor saves a post's categories after its status, so by then the
+     * Cloudflare plugin has already purged: purge again with the new quarter.
+     */
+    public function moved($postId, $terms, $termIds, $taxonomy, $append, $oldTermIds)
+    {
+        if ('category' === $taxonomy && (array_diff($termIds, $oldTermIds) || array_diff($oldTermIds, $termIds)) && 'publish' === get_post_status($postId) && has_block('alps-gutenberg-blocks/lesson-nav', $postId)) {
+            do_action(self::CHANGED, $postId);
+        }
     }
 
     /** WordPress prefetches a link when it is pressed; lesson links already on hover (WordPress 6.8+). */
@@ -38,8 +63,7 @@ class LessonCache
 
     /**
      * Adds the pages that show the changed lesson, or the changed quarter page, in
-     * their navigation, as the post is now: a lesson moved to another quarter stays
-     * in the old quarter's cached pages until they expire.
+     * their navigation; for a lesson moved to another quarter, those of both.
      */
     public function purge($urls, $postId)
     {
@@ -66,7 +90,7 @@ class LessonCache
                 return has_block('alps-gutenberg-blocks/lesson-nav', $page);
             });
         } elseif ('post' === $post->post_type) {
-            foreach (LessonNavBlock::uses($post) as [$category, $page]) {
+            foreach (array_unique(array_merge(self::$before[$post->ID] ?? [], LessonNavBlock::uses($post)), SORT_REGULAR) as [$category, $page]) {
                 $pages = array_merge($pages, '' === $category ? [] : self::posts((new LessonListBlock())->queryArgs(['category' => $category], false)), $page ? [$page] : []);
             }
         }
@@ -88,3 +112,8 @@ class LessonCache
         }
     }
 }
+
+// The Cloudflare plugin reads this list as it loads, before "init"; it purges the post given to each action.
+add_filter('cloudflare_purge_url_actions', function ($actions) {
+    return array_merge((array) $actions, [LessonCache::CHANGED]);
+});
