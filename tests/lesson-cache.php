@@ -11,7 +11,7 @@ function wp_strip_all_tags($s) { return trim(strip_tags($s)); }
 function absint($n) { return abs((int) $n); }
 function get_post($id) { foreach ($GLOBALS['posts'] as $p) { if ($p->ID === $id) { return $p; } } return null; }
 function get_the_title($p) { return $p->post_title; }
-function get_the_category($id) { return [(object) ['term_id' => get_post($id)->cat]]; }
+function get_the_category($id) { $cat = get_post($id)->cat; return $cat ? [(object) ['term_id' => $cat]] : []; }
 function get_permalink($p) { $id = is_object($p) ? $p->ID : $p; return get_post($id) ? 'https://example.test/' . $id . '/' : false; }
 function has_block($name, $post) { $post = is_object($post) ? $post : get_post($post); return false !== strpos($post->post_content, '<!-- wp:' . $name); }
 function wp_next_scheduled($hook, $args) { return in_array([$hook, $args], $GLOBALS['cron'], true); }
@@ -83,6 +83,11 @@ get_post(6)->post_title = 'Archyvas';
 check('a page that stops being a quarter page is purged from the lists', $purge(6) === $u(5));
 $cache->remember(8);
 check('any other page still adds nothing', $purge(8) === []);
+
+// Permanent deletion: before_delete_post, then the category is gone when the filter runs.
+$GLOBALS['hooks']['before_delete_post'](11);
+get_post(11)->cat = 0;
+check('a deleted lesson purges the quarter it was in', $purge(11) === $u(2));
 
 $cache->warm($u(1, 2));
 check('loads every address', $GLOBALS['got'] === $u(1, 2));

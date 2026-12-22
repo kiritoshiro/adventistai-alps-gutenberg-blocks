@@ -54,6 +54,7 @@ const packageFiles = [
   'dist/lesson-list.js',
   'src/lesson-nav/block.json',
   'src/lesson-nav/class-lesson-nav-block.php',
+  'src/lesson-nav/class-lesson-cache.php',
   'dist/lesson-nav.css',
 ];
 const editorStyles = ['src/latest-posts/editor.scss', 'src/youtube-channel/editor.scss'];
