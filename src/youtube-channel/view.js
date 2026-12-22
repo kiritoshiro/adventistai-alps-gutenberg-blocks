@@ -9,12 +9,15 @@ const mobile = () => window.matchMedia( '(max-width: 768px)' ).matches;
 /** Smooth scrolling unless the visitor asked the system for reduced motion. */
 const scrollBehavior = () => ( window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches ? 'auto' : 'smooth' );
 
+/**
+ * The playlist starts with the video itself: YouTube's player opens the first
+ * video of `playlist` and ignores the one in the address when both are given.
+ */
 function playerUrl( id, ids ) {
 	const start = ids.indexOf( id );
-	const rest = ids.slice( start + 1 ).concat( ids.slice( 0, Math.max( start, 0 ) ) );
 	const params = new URLSearchParams( { autoplay: '1', playsinline: '1', rel: '0' } );
-	if ( rest.length ) {
-		params.set( 'playlist', rest.join( ',' ) );
+	if ( start >= 0 && ids.length > 1 ) {
+		params.set( 'playlist', ids.slice( start ).concat( ids.slice( 0, start ) ).join( ',' ) );
 	}
 	return `https://www.youtube-nocookie.com/embed/${ id }?${ params }`;
 }
