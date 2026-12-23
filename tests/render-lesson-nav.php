@@ -61,7 +61,7 @@ check('registers metadata and its stylesheet', basename($GLOBALS['registeredBloc
 
 // List.
 $html = $at(12);
-check('the category comes from the post', WP_Query::$last['cat'] === 92 && $GLOBALS['enqueued'] === ['alps-gb-lesson-nav']);
+check('the category comes from the post', WP_Query::$last['cat'] === 92 && $GLOBALS['enqueued'] === ['alps-gb-lesson-nav', 'alps-gb-lesson-nav-view']);
 check('introduction first, then the lessons by number', preg_match('/\?p=10".*\?p=11".*\?p=12".*Trečia/s', $html) === 1);
 check('this lesson is marked once', substr_count($html, 'aria-current="page"') === 1 && strpos($html, 'is-here"><a class="alps-ln__row-link" href="https://example.test/?p=12" aria-current="page">') !== false);
 check('the quarter alone above the lessons', strpos($html, 'alps-ln__quarter') !== false && strpos($html, 'alps-ln__position') === false);

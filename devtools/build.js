@@ -57,6 +57,7 @@ const packageFiles = [
   'src/lesson-nav/class-lesson-nav-block.php',
   'src/lesson-nav/class-lesson-cache.php',
   'dist/lesson-nav.css',
+  'dist/lesson-nav.js',
 ];
 const editorStyles = ['src/latest-posts/editor.scss', 'src/youtube-channel/editor.scss'];
 
@@ -104,6 +105,12 @@ async function buildAssets() {
   await esbuild.build({
     absWorkingDir: root, entryPoints: ['src/lesson-list/view.js'], bundle: true,
     outfile: 'dist/lesson-list.js', format: 'iife', minify: true, target: ['es2020'],
+  });
+
+  // Lesson navigation: opens the lessons without a reload.
+  await esbuild.build({
+    absWorkingDir: root, entryPoints: ['src/lesson-nav/view.js'], bundle: true,
+    outfile: 'dist/lesson-nav.js', format: 'iife', minify: true, target: ['es2020'],
   });
 
   // Front end of the Podcast Season block, loaded only where it renders.

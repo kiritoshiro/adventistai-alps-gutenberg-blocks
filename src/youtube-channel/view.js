@@ -31,7 +31,7 @@ function relativeDates( root ) {
 	const units = [ [ 'year', 365 ], [ 'month', 30 ], [ 'week', 7 ], [ 'day', 1 ] ];
 	root.querySelectorAll( 'time[datetime]' ).forEach( ( time ) => {
 		const days = Math.floor( ( Date.now() - Date.parse( time.dateTime ) ) / 86400000 );
-		if ( ! ( days >= 0 ) ) {
+		if ( ! ( days >= 0 ) || time.title ) {
 			return;
 		}
 		const [ unit, size ] = units.find( ( [ , length ] ) => days >= length ) || [ 'day', 1 ];
@@ -45,7 +45,7 @@ function relativeDates( root ) {
  * when the player leaves fullscreen. Remember the position while the player
  * is in view and restore it if the page jumps back near the top.
  */
-function keepScrollAfterFullscreen( player ) {
+function keepScrollAfterFullscreen( player, signal ) {
 	let saved = null;
 	let away = false;
 	const near = () => {
@@ -63,7 +63,7 @@ function keepScrollAfterFullscreen( player ) {
 		}
 		const target = saved;
 		[ 0, 80, 250, 600 ].forEach( ( delay ) => setTimeout( () => {
-			if ( window.scrollY < 80 && target > 120 ) {
+			if ( ! signal.aborted && window.scrollY < 80 && target > 120 ) {
 				window.scrollTo( 0, target );
 			}
 		}, delay ) );
@@ -80,14 +80,14 @@ function keepScrollAfterFullscreen( player ) {
 			restore();
 		}
 	};
-	window.addEventListener( 'scroll', () => away || remember(), { passive: true } );
+	window.addEventListener( 'scroll', () => away || remember(), { passive: true, signal } );
 	const change = () => ( document.fullscreenElement || document.webkitFullscreenElement ? leave() : back() );
-	document.addEventListener( 'fullscreenchange', change );
-	document.addEventListener( 'webkitfullscreenchange', change );
+	document.addEventListener( 'fullscreenchange', change, { signal } );
+	document.addEventListener( 'webkitfullscreenchange', change, { signal } );
 	// Native iOS video fullscreen is not reported as fullscreenElement.
-	window.addEventListener( 'blur', leave );
-	window.addEventListener( 'focus', back );
-	document.addEventListener( 'visibilitychange', () => ( document.hidden ? leave() : back() ) );
+	window.addEventListener( 'blur', leave, { signal } );
+	window.addEventListener( 'focus', back, { signal } );
+	document.addEventListener( 'visibilitychange', () => ( document.hidden ? leave() : back() ), { signal } );
 	remember();
 }
 
@@ -99,6 +99,16 @@ function setUp( root ) {
 	const nowTitle = root.querySelector( '.alps-ytc__now-title' );
 	const watch = root.querySelector( '.alps-ytc__watch' );
 	let playing = '';
+	// Lesson navigation takes a page away, perhaps for good: nothing of the
+	// block may stay behind. When the page comes back, init() sets it up again.
+	const gone = new AbortController();
+	const { signal } = gone;
+	document.addEventListener( 'alps-gb:page', () => {
+		if ( ! root.isConnected ) {
+			gone.abort();
+			delete root.dataset.ready;
+		}
+	}, { signal } );
 
 	function mark( id ) {
 		cards.forEach( ( card ) => {
@@ -134,7 +144,7 @@ function setUp( root ) {
 		player.replaceChildren( frame );
 		mark( id );
 		if ( first ) {
-			keepScrollAfterFullscreen( player );
+			keepScrollAfterFullscreen( player, signal );
 		}
 	}
 
@@ -150,7 +160,7 @@ function setUp( root ) {
 				player.scrollIntoView( { behavior: scrollBehavior(), block: 'start' } );
 			}
 		}
-	} );
+	}, { signal } );
 
 	relativeDates( root );
 
@@ -193,15 +203,17 @@ function setUp( root ) {
 			const direction = getComputedStyle( track ).direction === 'rtl' ? -1 : 1;
 			track.scrollBy( { left: Number( arrow.dataset.step ) * direction * track.clientWidth * 0.9, behavior: scrollBehavior() } );
 		}
-	} );
-	track.addEventListener( 'scroll', schedule, { passive: true } );
+	}, { signal } );
+	track.addEventListener( 'scroll', schedule, { passive: true, signal } );
 	// Measure after layout instead of during start-up (the dates above just
 	// changed the text): a ResizeObserver reports once layout is done, and
 	// again whenever the row changes size.
 	if ( window.ResizeObserver ) {
-		new ResizeObserver( schedule ).observe( track );
+		const observer = new ResizeObserver( schedule );
+		observer.observe( track );
+		signal.addEventListener( 'abort', () => observer.disconnect() );
 	} else {
-		window.addEventListener( 'resize', schedule );
+		window.addEventListener( 'resize', schedule, { signal } );
 		schedule();
 	}
 }
@@ -218,3 +230,5 @@ if ( document.readyState === 'loading' ) {
 } else {
 	init();
 }
+// Lesson navigation shows another page without a reload.
+document.addEventListener( 'alps-gb:page', init );

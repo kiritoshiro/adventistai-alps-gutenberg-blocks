@@ -1,5 +1,5 @@
 <?php
-// Standalone checks of the lesson pages' prefetching and purging; the Cloudflare plugin itself is not loaded.
+// Standalone checks of the lesson pages' purging; the Cloudflare plugin itself is not loaded.
 define('ABSPATH', __DIR__ . '/');
 $GLOBALS['hooks'] = $GLOBALS['cron'] = $GLOBALS['got'] = [];
 function add_action($hook, $fn, $priority = 10, $args = 1) { $GLOBALS['hooks'][$hook] = $fn; }
@@ -48,7 +48,7 @@ $cache->init();
 $u = function (...$ids) { return array_map(function ($id) { return "https://example.test/$id/"; }, $ids); };
 $purge = function ($id) use ($cache) { $GLOBALS['cron'] = []; $r = $cache->purge(['https://example.test/own/'], $id); sort($r); return array_values(array_diff($r, ['https://example.test/own/'])); };
 
-check('hooks, with the post ID for the filter', isset($GLOBALS['hooks']['wp_load_speculation_rules'], $GLOBALS['hooks']['cloudflare_purge_by_url'], $GLOBALS['hooks']['alps_gb_warm_lessons']) && 2 === $GLOBALS['args']);
+check('hooks, with the post ID for the filter', isset($GLOBALS['hooks']['cloudflare_purge_by_url'], $GLOBALS['hooks']['alps_gb_warm_lessons']) && 2 === $GLOBALS['args']);
 
 check('a lesson purges its published quarter and the quarter page', $purge(1) === $u(2, 4, 5));
 check('then loads them and the lesson itself', $GLOBALS['cron'] === [['alps_gb_warm_lessons', [$u(1, 2, 4, 5)]]]);
@@ -95,7 +95,4 @@ $GLOBALS['code'] = 503;
 $cache->warm($u(4, 5));
 check('stops when the site does not answer', $GLOBALS['got'] === $u(1, 2, 4));
 
-$rules = new class { public $added; public function add_rule($mode, $id, $rule) { $this->added = [$mode, $id, $rule]; } };
-$cache->prefetch($rules);
-check('prefetches this site\'s lesson links on hover', $rules->added[0] === 'prefetch' && $rules->added[2]['eagerness'] === 'moderate' && $rules->added[2]['where']['and'][0] === ['href_matches' => '/*']);
 exit($failures ? 1 : 0);

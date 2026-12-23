@@ -354,8 +354,10 @@ class LessonListBlock
         }
         $query = new \WP_Query($this->queryArgs($attributes, $showUpcoming));
         wp_enqueue_style(self::HANDLE);
+        wp_enqueue_script(LessonNavBlock::HANDLE . '-view');
 
-        $output = '<div ' . get_block_wrapper_attributes(['class' => 'alps-ll alps-ll--' . $layout]) . '>';
+        // "no-prefetch": that script loads the lessons itself, WordPress should not load them again.
+        $output = '<div ' . get_block_wrapper_attributes(['class' => 'alps-ll no-prefetch alps-ll--' . $layout]) . '>';
         $heading = $attributes['heading'] ?? '';
         $heading = is_scalar($heading) ? trim((string) $heading) : '';
         if ('' !== $heading) {

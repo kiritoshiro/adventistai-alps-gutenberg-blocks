@@ -6,9 +6,8 @@ if (! defined('ABSPATH')) {
 }
 
 /**
- * Keeps cached lesson pages fast and correct: links between lessons are
- * prefetched on hover, and since every lesson lists the others, changing one
- * also purges the rest of its quarter from Cloudflare (the Cloudflare plugin
+ * Keeps cached lesson pages correct: since every lesson lists the others,
+ * changing one also purges the rest of its quarter from Cloudflare (the Cloudflare plugin
  * purges only the changed post and its archives) and loads them again.
  */
 class LessonCache
@@ -21,7 +20,6 @@ class LessonCache
 
     public function init()
     {
-        add_action('wp_load_speculation_rules', [$this, 'prefetch']);
         add_filter('cloudflare_purge_by_url', [$this, 'purge'], 10, 2);
         add_action(self::WARM, [$this, 'warm']);
         add_action('pre_post_update', [$this, 'remember']);
@@ -51,20 +49,6 @@ class LessonCache
         if ('category' === $taxonomy && (array_diff($termIds, $oldTermIds) || array_diff($oldTermIds, $termIds)) && 'publish' === get_post_status($postId) && has_block('alps-gutenberg-blocks/lesson-nav', $postId)) {
             do_action(self::CHANGED, $postId);
         }
-    }
-
-    /** WordPress prefetches a link when it is pressed; lesson links already on hover (WordPress 6.8+). */
-    public function prefetch($rules)
-    {
-        $rules->add_rule('prefetch', 'alps-lessons', [
-            'source' => 'document',
-            'where' => ['and' => [
-                ['href_matches' => '/*'],
-                ['selector_matches' => '.alps-ln a, .alps-ll a'],
-                ['not' => ['selector_matches' => '[aria-current]']],
-            ]],
-            'eagerness' => 'moderate',
-        ]);
     }
 
     /**

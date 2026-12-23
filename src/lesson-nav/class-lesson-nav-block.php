@@ -17,6 +17,7 @@ class LessonNavBlock
     public function init()
     {
         wp_register_style(self::HANDLE, plugins_url('dist/lesson-nav.css', dirname(__DIR__, 2) . '/plugin.php'), [], ALPS_GUTENBERG_VERSION);
+        wp_register_script(self::HANDLE . '-view', plugins_url('dist/lesson-nav.js', dirname(__DIR__, 2) . '/plugin.php'), [], ALPS_GUTENBERG_VERSION, ['strategy' => 'defer', 'in_footer' => true]);
         register_block_type(__DIR__ . '/block.json', ['render_callback' => [$this, 'render']]);
         add_filter('render_block_core/embed', [$this, 'embed'], 10, 2);
     }
@@ -213,7 +214,8 @@ class LessonNavBlock
                 return '';
             }
             wp_enqueue_style(self::HANDLE);
-            return '<nav data-bible-skip ' . get_block_wrapper_attributes(['class' => 'alps-ln alps-ln--list alps-ln--quarters', 'aria-label' => __('Visi ketvirčiai', 'alps-gutenberg-blocks')]) . '>' . $quarters . '</nav>';
+            wp_enqueue_script(self::HANDLE . '-view');
+            return '<nav data-bible-skip ' . get_block_wrapper_attributes(['class' => 'alps-ln alps-ln--list alps-ln--quarters no-prefetch', 'aria-label' => __('Visi ketvirčiai', 'alps-gutenberg-blocks')]) . '>' . $quarters . '</nav>';
         }
         $layout = 'pager' === ($attributes['layout'] ?? '') ? 'pager' : 'list';
         $postId = (int) get_the_ID();
@@ -229,6 +231,7 @@ class LessonNavBlock
             return '';
         }
         wp_enqueue_style(self::HANDLE);
+        wp_enqueue_script(self::HANDLE . '-view');
 
         $at = array_search($postId, array_column($items, 'id'), true);
         $prev = false !== $at && $at > 0 ? $items[$at - 1] : null;
@@ -239,7 +242,7 @@ class LessonNavBlock
         $heading = '' === $title ? '' : ($page ? '<a href="' . esc_url(get_permalink($page)) . '">' . esc_html($title) . '</a>' : esc_html($title));
         $label = 'pager' === $layout ? __('Ankstesnė ir kita pamoka', 'alps-gutenberg-blocks') : __('Ketvirčio pamokos', 'alps-gutenberg-blocks');
         // Titles such as "Danieliaus 8" are links here, not references for the Bible plugin's popup.
-        $out = '<nav data-bible-skip ' . get_block_wrapper_attributes(['class' => 'alps-ln alps-ln--' . $layout, 'aria-label' => $label]) . '>';
+        $out = '<nav data-bible-skip ' . get_block_wrapper_attributes(['class' => 'alps-ln alps-ln--' . $layout . ' no-prefetch', 'aria-label' => $label]) . '>';
 
         if ('pager' === $layout) {
             if (false === $at || ! ($prev || $next || $page)) {

@@ -507,3 +507,13 @@ $alps-ln-cols: '.text .wp-block-columns:not(.is-not-stacked-on-mobile):has(> .wp
 		}
 	}
 }
+
+// A clicked lesson that is not in memory yet.
+.alps-ln-loading {
+	cursor: progress;
+
+	main {
+		opacity: 0.55;
+		transition: opacity 0.2s;
+	}
+}

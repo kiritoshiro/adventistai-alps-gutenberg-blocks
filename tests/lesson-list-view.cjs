@@ -38,7 +38,7 @@ function load({ dialogSupport = true } = {}) {
     return a;
   };
   const links = [link('AAAAAAAAAAA'), link('BBBBBBBBBBB'), link('CCCCCCCCCCC', true), link('bad"id')];
-  const context = { document: { body, createElement: tag => new Element(tag), querySelectorAll: () => links } };
+  const context = { document: { body, createElement: tag => new Element(tag), addEventListener() {}, querySelectorAll: () => links } };
   context.window = dialogSupport ? { HTMLDialogElement: Element } : {};
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../dist/lesson-list.js'), 'utf8'), context);
   return { body, links };
